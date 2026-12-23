@@ -22,7 +22,9 @@ const dir = (a: Vector3, b: Vector3) => b.clone().sub(a).normalize();
 
 interface ArmRest { up: Vector3; fore: Vector3; hinge: Vector3; l1: number; l2: number }
 interface LegRest { thigh: Vector3; shin: Vector3; hingeT: Vector3; hingeS: Vector3; l1: number; l2: number }
-export type Hands = Shape;
+/** Which part of a leg each hand is laid on: rt is the right thigh, rs the right shin. */
+export interface Lay { l: 'lt' | 'ls' | 'rt' | 'rs'; r: 'lt' | 'ls' | 'rt' | 'rs' }
+export type Hands = Shape | Lay;
 
 export class Human {
   readonly group = new Group(); private ix: Record<string, number> = {}; private bones: Bone[]; private skeleton: Skeleton; private j: Rest['joints']; private hipMid: Vector3; private shoulderMid: Vector3; private arms: Record<Side, ArmRest>; private legs: Record<Side, LegRest>; private ankle: number; private skin: SkinnedMesh[] = []; private hand: Record<Side, Hand>; private half: Rest['half'];
@@ -76,24 +78,31 @@ export class Human {
     const extra = new Quaternion().setFromAxisAngle(f, -lift * sg).multiply(new Quaternion().setFromAxisAngle(u, reach * sg)); const part = (t: number) => ID.clone().slerp(extra, t).multiply(chest.q);
     const cl = this.put('clav.' + s, part(0.55), v(J.clav), chest.to(v(J.clav))); const de = this.put('delt.' + s, part(1), v(J.delt), cl.to(v(J.delt))); const sh = de.to(v(J.shoulder));
     // Hands. What is held decides where the wrist goes: the handle lies across the palm, at the base of the fingers.
-    const H = this.hand[s], d = v(l.d); let wrist = v(l.b), qh: Quaternion | undefined, shape = H.shape(hands === 'grip' || hands === 'cup' || hands === 'hips' ? 'relaxed' : hands); const jw = v(J.wrist);
+    const H = this.hand[s], d = v(l.d); let wrist = v(l.b), qh: Quaternion | undefined, shape = H.shape(hands === 'grip' || hands === 'cup' || hands === 'hips' || typeof hands === 'object' ? 'relaxed' : hands); const jw = v(J.wrist);
     const rods = props.filter((p): p is Extract<Prim, { k: 'rod' }> => p.k === 'rod'); const place = (g: Grasp, axis: Vector3, palm: Vector3, at: Vector3) => { shape = g; qh = turn(g.axis, H.palm, axis, palm); wrist = at.clone().sub(g.at.clone().sub(jw).applyQuaternion(qh)); };
     if (hands === 'cup') { const head = rods.filter(p => p.r > 0.04).sort((p, q) => v(q.a).add(v(q.b)).dot(u) - v(p.a).add(v(p.b)).dot(u))[0]; if (head) { const mid = v(head.a).add(v(head.b)).multiplyScalar(0.5), ax = dir(v(head.a), v(head.b)); if (ax.dot(u) < 0) ax.negate(); const palm = square(v(ch.r).multiplyScalar(-sg).addScaledVector(f, -0.05), ax); place(H.shape('cup', head.r), ax, palm, mid.addScaledVector(ax, -0.03)); } }
     else if (hands === 'hips' && v(l.b).distanceTo(v(b.hip)) < 0.32) { const p = b.pel; const R = 0.15; const palm = square(v(p.r).multiplyScalar(-sg).addScaledVector(v(p.f), 0.12), v(p.u)); place(H.shape('hips', R), v(p.u), palm, v(b.hip).addScaledVector(v(p.u), 0.135).addScaledVector(palm, R - 0.174)); }
     else if (hands === 'grip') { const g = wrist.clone().addScaledVector(d, 0.06); const legs = [b.L, b.R].map(q => ({ a: mix(q.b, q.m, 0.24), b: q.m, r: 0.046 })); const bar = rods.find(p => p.r < 0.03 && near(g, v(p.a), v(p.b)).distanceTo(g) < 0.05) ?? legs.find(p => near(g, v(p.a), v(p.b)).distanceTo(g) < 0.25); if (bar) { const ax = dir(v(bar.a), v(bar.b)), fd = dir(v(l.m), v(l.b)); const palm = square(new Vector3().crossVectors(ax, d), ax); const like = v(l.side).multiplyScalar(sg).sub(new Vector3().crossVectors(v(ch.r), fd).multiplyScalar(0.6)); if (palm.dot(like) < 0) palm.negate(); const G = H.shape('grip', bar.r); if (H.hand.clone().applyQuaternion(turn(G.axis, H.palm, ax, palm)).dot(d) < 0) ax.negate(); place(G, ax, palm, near(g, v(bar.a), v(bar.b))); } }
+    // A hand laid on a leg: it turns to the skin as it comes close, then settles there.
+    let laid: { q: Quaternion; w: number; g: Grasp } | undefined; if (typeof hands === 'object') {
+      const on = hands[s === 'L' ? 'l' : 'r'], q = on[0] === 'l' ? b.L : b.R, thigh = on[1] === 't'; const p0 = v(thigh ? q.a : q.m), p1 = v(thigh ? q.m : q.b), g = wrist.clone().addScaledVector(d, 0.08); const at = near(g, p0, p1), t = at.distanceTo(p0) / p0.distanceTo(p1), rad = thigh ? 0.092 - 0.002 * t : 0.068 - 0.022 * t;
+      const from = near(wrist, p0, p1), far = from.distanceTo(wrist), part = (a: number, b: number) => { const x = 1 - clamp((far - a) / (b - a)); return x * x * (3 - 2 * x); }; const w = part(0.17, 0.4), touch = part(0.145, 0.3);
+      if (w > 0) { const G = H.shape('hips', 0.06), ax = dir(p0, p1), palm = square(from.sub(wrist), ax); if (H.hand.clone().applyQuaternion(turn(G.axis, H.palm, ax, palm)).dot(d) < 0) ax.negate(); const r = turn(G.axis, H.palm, ax, palm); laid = { q: r, w, g: G }; wrist.lerp(at.clone().addScaledVector(palm, 0.06 - rad).sub(G.at.clone().sub(jw).applyQuaternion(r)), touch); }
+    }
     const k = this.bend(sh, wrist, v(l.side), r.l1, r.l2); const up = dir(sh, k.mid), fore = dir(k.mid, k.end);
     const full = turn(r.up, r.hinge, up, k.hinge); const base = part(1); const swing = new Quaternion().setFromUnitVectors(r.up.clone().applyQuaternion(base), up).multiply(base); if (swing.dot(full) < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
     const a = this.put('upperarm01.' + s, swing.slerp(full, 0.45), v(J.shoulder), sh); this.put('upperarm02.' + s, full, v(J.arm2), a.to(v(J.arm2)));
     const qf = turn(r.fore, square(r.hinge, r.fore), fore, k.hinge); const e = this.put('lowerarm01.' + s, qf, v(J.elbow), k.mid);
     if (!qh) {
       // An empty hand faces the body, presses along the forearm when the wrist is bent back, and lies palm down on the floor or a bench.
-      const neutral = square(k.hinge.clone().multiplyScalar(sg), d), push = square(fore, d); const bent = clamp((0.82 - d.dot(fore)) / 0.2); let palm = bent > 0 ? neutral.clone().lerp(push, bent) : neutral; if (palm.lengthSq() < 0.05) palm = push; palm = square(palm, d); if (bent > 0.5 && hands !== 'fist') shape = H.shape('flat');
-      if (hands !== 'fist' && Math.abs(d.y) < 0.4 && (fore.y < -0.2 || k.end.y < 0.1)) { palm = square(new Vector3(0, -1, 0), d); shape = H.shape('flat'); } qh = turn(H.hand, H.palm, d, palm);
+      const neutral = square(k.hinge.clone().multiplyScalar(sg), d), push = square(fore, d); const bent = clamp((0.82 - d.dot(fore)) / 0.2); let palm = bent > 0 ? neutral.clone().lerp(push, bent) : neutral; if (palm.lengthSq() < 0.05) palm = push; palm = square(palm, d); const free = hands !== 'fist' && typeof hands !== 'object'; if (bent > 0.5 && free) shape = H.shape('flat');
+      if (free && Math.abs(d.y) < 0.4 && (fore.y < -0.2 || k.end.y < 0.1)) { palm = square(new Vector3(0, -1, 0), d); shape = H.shape('flat'); } qh = turn(H.hand, H.palm, d, palm);
     }
+    let turns = shape.turns; if (laid) { const { q, w, g } = laid; qh = qh.clone(); if (qh.dot(q) < 0) qh.set(-qh.x, -qh.y, -qh.z, -qh.w); qh.slerp(q, w); turns = turns.map((t, i) => t.clone().slerp(g.turns[i], w)); }
     if (qh.dot(qf) < 0) qh.set(-qh.x, -qh.y, -qh.z, -qh.w); const roll = turn(r.fore, square(r.hinge, r.fore), fore, square(k.hinge, fore)); const twist = qh.clone().multiply(roll.clone().invert()); { const c = new Vector3(twist.x, twist.y, twist.z).dot(fore), w = Math.hypot(c, twist.w) || 1; twist.set((fore.x * c) / w, (fore.y * c) / w, (fore.z * c) / w, twist.w / w); if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w); }
     // The forearm takes up the turn of the hand but none of its bend.
     this.put('lowerarm02.' + s, ID.clone().slerp(twist, 0.6).multiply(qf), v(J.fore2), e.to(v(J.fore2))); const h = this.put('hand.' + s, qh, jw, k.end);
-    for (let i = 0; i < 5; i++) { let at = h.to(v(J[`f${i + 1}1`])); for (let n = 0; n < 3; n++) { const o = this.put(`finger${i + 1}-${n + 1}.${s}`, qh.clone().multiply(shape.turns[i * 3 + n]), v(J[`f${i + 1}${n + 1}`]), at); if (n < 2) at = o.to(v(J[`f${i + 1}${n + 2}`])); } }
+    for (let i = 0; i < 5; i++) { let at = h.to(v(J[`f${i + 1}1`])); for (let n = 0; n < 3; n++) { const o = this.put(`finger${i + 1}-${n + 1}.${s}`, qh.clone().multiply(turns[i * 3 + n]), v(J[`f${i + 1}${n + 1}`]), at); if (n < 2) at = o.to(v(J[`f${i + 1}${n + 2}`])); } }
   }
   free() { for (const m of this.skin) { (m.material as MeshPhysicalMaterial).dispose(); m.geometry.dispose(); } this.skeleton.dispose(); }
 }

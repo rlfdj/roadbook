@@ -1,12 +1,13 @@
 /** A movement as key poses, and the pose at any moment. */
 import { add, between, mul, shift, sole, solve, type Body, type Pose, type V } from './rig';
+import type { Lay } from './human';
 import type { Prim } from './props';
 import { recorded, stride, type Gait } from './recorded';
 
 export interface Motion {
   keys: Pose[];
   /** a recorded walk or run in place of key poses, with the seconds one stride takes, and arms hanging down to carry something */ rec?: Gait; time?: number; carry?: boolean;
-  /** hands cupped round the top of a dumbbell, or resting on the hips */ hands?: 'cup' | 'hips' | 'fist';
+  /** hands cupped round the top of a dumbbell, resting on the hips, or laid on a leg */ hands?: 'cup' | 'hips' | 'fist' | Lay;
   /** seconds to reach the next key, and seconds held on arriving there */ move?: number | number[]; hold?: number | number[];
   /** steady movement through every key, for running and circles */ flow?: boolean;
   /** a limb swinging like a pendulum */ swing?: boolean;

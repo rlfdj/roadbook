@@ -20,5 +20,10 @@ describe('countdowns', () => {
   });
   it('warms up before every run and the race, and cools down after every run', () => {
     for (const d of all.filter(x => ['run', 'long', 'race'].includes(x.kind))) { const g = d.items.map(x => x.group); expect(d.items[0].name).toBe('Walk briskly'); expect(g.indexOf('Warm-up')).toBeLessThan(g.findIndex(x => x === 'Run' || x === 'Race')); if (d.kind !== 'race') expect(g.at(-1)).toBe('Cool-down'); }
+  });  it('changes the routine from one running day to the next, and stretches the whole leg every week', () => {
+    const names = (d: (typeof all)[number], g: string) => d.items.filter(x => x.group === g).map(x => x.name).join();
+    for (let w = 0; w < 50; w++) { const [tue, thu, sat] = [1, 3, 5].map(d => all[w * 7 + d]); expect(new Set([tue, thu, sat].map(d => names(d, 'Warm-up'))).size, `week ${w + 1}`).toBe(3);
+      const ids = new Set(all.slice(w * 7, w * 7 + 7).flatMap(d => (d.then?.items ?? []).map(x => x.id))); for (const id of ['calf-stretch', 'quad-stretch', 'hip-flexor-stretch', 'hamstring-standing', 'figure-4-chair']) expect(ids.has(id), `week ${w + 1} ${id}`).toBe(true); }
   });
+  it('warms up before every strength day', () => { for (const d of all.filter(x => x.kind === 'lift')) { expect(d.items.slice(0, 3).every(x => x.group === 'Warm-up')).toBe(true); expect(d.items[3].group).toBe('Strength'); } });
 });

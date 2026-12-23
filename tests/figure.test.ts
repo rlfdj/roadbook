@@ -50,13 +50,13 @@ function weight(b: Body, held = 0): V {
 describe('balance', () => {
   it('keeps the weight over the feet that are on the floor', () => {
     const bad: string[] = [];
-    for (const [id, held] of Object.entries({ 'goblet-squat': 0.14, rdl: 0.2, 'calf-raise': 0, 'quad-stretch': 0, 'leg-swing-front': 0, 'leg-swing-side': 0, 'a-march': 0 })) {
+    for (const [id, held] of Object.entries({ 'goblet-squat': 0.14, rdl: 0.2, 'calf-raise': 0, 'quad-stretch': 0, 'leg-swing-front': 0, 'leg-swing-side': 0, 'a-march': 0, 'knee-hug': 0, 'open-gate': 0, 'ankle-circles': 0, 'hamstring-standing': 0 })) {
       const c = clip(MOTIONS[id]); for (let i = 0; i < 20; i++) { const { b } = at(c, (i / 20) * c.total), w = weight(b, held), down = [b.L, b.R].filter(s => sole(s) < 0.03); const x = down.map(s => s.b[0]), z = down.map(s => s.b[2]); const room = id === 'leg-swing-side' ? 0.13 : id === 'a-march' ? 0.09 : 0.06; // both hands on the wall; stepping from foot to foot
         if (w[0] < Math.min(...x) - 0.05 || w[0] > Math.max(...x) + 0.13 || w[2] < Math.min(...z) - room || w[2] > Math.max(...z) + room) bad.push(`${id} at ${i * 5}%: ${w.map(v => v.toFixed(2))}`); }
     }
     expect(bad).toEqual([]);
   });
   it('never slides a standing foot', () => {
-    const bad: string[] = []; for (const id of ['goblet-squat', 'rdl', 'leg-swing-front', 'leg-swing-side', 'calf-stretch', 'quad-stretch']) { const c = clip(MOTIONS[id]), a = at(c, 0).b.L.b; for (let i = 1; i < 20; i++) if (len(sub(at(c, (i / 20) * c.total).b.L.b, a)) > 0.004) bad.push(id); } expect(bad).toEqual([]);
+    const bad: string[] = []; for (const id of ['goblet-squat', 'rdl', 'leg-swing-front', 'leg-swing-side', 'calf-stretch', 'quad-stretch', 'knee-hug', 'open-gate', 'ankle-circles', 'soleus-stretch', 'hamstring-standing', 'figure-4-chair']) { const c = clip(MOTIONS[id]), a = at(c, 0).b.L.b; for (let i = 1; i < 20; i++) if (len(sub(at(c, (i / 20) * c.total).b.L.b, a)) > 0.004) bad.push(id); } expect(bad).toEqual([]);
   });
 });
