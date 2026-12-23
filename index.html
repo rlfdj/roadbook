@@ -1,25 +1,29 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Roadbook</title>
-<meta name="description" content="A year of marathon training, planned and recorded on your own device.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#E9EDEA">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Roadbook">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="format-detection" content="telephone=no">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Marathon training calendar</title>
+<meta name="claude:search" content="A beginner marathon training plan as a plain calendar. It shows what to do today with looping animated exercise demonstrations, a month view of runs, dumbbell strength days and rest days, and lets you mark each session done, partly done or missed. White page with brick-red run days and dark strength days. Also a running plan, training schedule or couch-to-marathon calendar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="root"></div>
-<noscript>Roadbook needs JavaScript to work.</noscript>
-<script type="module" src="./src/main.tsx"></script>
-</body>
-</html>
+<header><h1>Marathon training calendar</h1><p id="count">Race day is Saturday 18 December 2027.</p></header>
+<main>
+<article id="day"></article>
+<div>
+<section aria-label="Calendar"><div class="nav cal"><h2 id="month"></h2><button id="back" aria-label="Previous month">←</button><button id="on" aria-label="Next month">→</button></div>
+<div class="grid names"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="grid" id="grid"></div></section>
+<section class="low"><h2>The year in five parts</h2><ol class="parts" id="parts"></ol></section>
+</div>
+</main>
+<section class="low wide"><h2>When it doesn’t go to plan</h2><dl>
+<div><dt>You couldn’t finish a run</dt><dd>Walk the rest. It still counts, and you carry on with the next day as written.</dd></div>
+<div><dt>You missed a day</dt><dd>Leave it. Don’t squeeze two sessions into one day to catch up. If it was the long run, do it on Sunday and make Monday a rest day.</dd></div>
+<div><dt>You missed about a week</dt><dd>Do the last week you finished once more, then rejoin the calendar. After two weeks or more off, the plan needs adjusting.</dd></div>
+<div><dt>Something hurts</dt><dd>Sore muscles are normal. Sharp pain, or pain that changes how you run, means stop. If it lasts more than a few days, see a doctor or physio. Chest pain, fainting or severe breathlessness is an emergency.</dd></div>
+<div><dt>It’s very hot</dt><dd>Run before sunrise, use a treadmill, or cut the run short. Slow down and drink more. Dizziness, chills or confusion means stop and cool down right away.</dd></div>
+<div><dt>Before you start</dt><dd>Check with a doctor first if you have a heart, lung or joint condition, take regular medication, or haven’t exercised in a long time.</dd></div>
+</dl></section>
+<footer>Your done and missed marks are saved only in this browser.</footer>
+<script type="module" src="./src/main.ts"></script>
+</body></html>

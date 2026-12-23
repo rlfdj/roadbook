@@ -5,8 +5,8 @@ import { at, clip, points, stillTime, type Clip, type Motion } from './play';
 
 const VS = `attribute vec3 p,n,c;uniform vec3 R,U,F,O;uniform vec2 S;uniform float D;uniform float sh;varying vec3 N,C,W;void main(){vec3 q=p;if(sh>.5){q=vec3(p.x+p.y*.18,0.,p.z-p.y*.12);}vec3 v=q-O;float z=D-dot(v,F);gl_Position=vec4(dot(v,R)*S.x*D,dot(v,U)*S.y*D,(z-D)*.12*z,z);N=n;C=c;W=normalize(F*D-v);}`;
 const FS = `precision highp float;varying vec3 N,C,W;uniform float sh;uniform vec3 G,F,R;void main(){if(sh>.5){gl_FragColor=vec4(G,1.);return;}vec3 n=normalize(N);vec3 k=normalize(vec3(0.,.75,0.)+F*.75-R*.55);float d=max(dot(n,k),0.);float s=.5+.5*n.y;float rim=pow(1.-max(dot(n,normalize(W)),0.),2.6);float g=pow(max(dot(n,normalize(k+W)),0.),26.);vec3 c=C*(.2+.2*s+.74*d)+vec3(.09,.1,.1)*rim*(.4+s)+.05*g;gl_FragColor=vec4(c,1.);}`;
-export const BG: V = [0.055, 0.075, 0.067];
-const SHADOW: V = [0.03, 0.043, 0.038];
+export const BG: V = [0.114, 0.082, 0.071];
+const SHADOW: V = [0.067, 0.047, 0.039];
 
 export class Stage {
   private gl: WebGLRenderingContext; private u: Record<string, WebGLUniformLocation | null> = {}; private buf: WebGLBuffer[]; private ib: WebGLBuffer; private mesh = new Mesh(); private floor = new Mesh(); private c: Clip; private box: [number, number, number, number, number]; private R: V; private U: V; private F: V;

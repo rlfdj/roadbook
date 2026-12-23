@@ -1,4 +1,5 @@
-import type { Area, Equip } from '../engine/types';
+export type Equip = 'band' | 'dumbbell' | 'kettlebell' | 'gym' | 'roller';
+export type Area = 'foot' | 'achilles' | 'shin' | 'knee' | 'hamstring' | 'hip' | 'back' | 'shoulder';
 export type Category = 'strength' | 'activation' | 'dynamic' | 'drill' | 'mobility' | 'static' | 'rolling' | 'recovery' | 'balance';
 export type Pattern = 'squat' | 'single' | 'hinge' | 'hamstring' | 'calf' | 'soleus' | 'foot' | 'hip' | 'adductor' | 'core-front' | 'core-side' | 'core-rotation' | 'push' | 'pull' | 'carry' | 'balance' | 'power';
 export interface Exercise {

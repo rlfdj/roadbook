@@ -1,7 +1,0 @@
-/** Renders the app icons from one SVG with a local Chrome. Run: npm run icons */
-import { chromium } from 'playwright-core'; import { mkdirSync, writeFileSync } from 'node:fs';
-const art = (pad, r, inner = true) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="${r}" fill="#00573F"/><g transform="translate(${pad} ${pad}) scale(${(512 - pad * 2) / 512})">${inner ? '<rect x="34" y="34" width="444" height="444" rx="46" fill="none" stroke="#fff" stroke-width="22"/>' : ''}<path d="M158 420L226 96M354 420L286 96" stroke="#fff" stroke-width="34" fill="none"/><path d="M256 420v-78M256 296v-58M256 200v-40M256 128v-24" stroke="#F5BC00" stroke-width="32" fill="none"/></g></svg>`;
-mkdirSync('public/icons', { recursive: true }); writeFileSync('public/icons/icon.svg', art(0, 84));
-const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] }); const p = await b.newPage();
-for (const [n, s, svg] of [['icon-192', 192, art(0, 84)], ['icon-512', 512, art(0, 84)], ['icon-maskable-512', 512, art(56, 0, false)], ['apple-touch-icon', 180, art(10, 0)]]) { await p.setViewportSize({ width: s, height: s }); await p.setContent(`<style>body{margin:0}svg{display:block;width:${s}px;height:${s}px}</style>${svg}`); await p.screenshot({ path: `public/icons/${n}.png`, omitBackground: true }); }
-await b.close();

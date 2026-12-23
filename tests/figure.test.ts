@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { EXERCISES } from '../src/data/exercises';
+import { MOBILITY } from '../src/data/mobility';
+import { STRENGTH } from '../src/data/strength';
 import { MOTIONS } from '../src/data/motions';
-import { GUIDE } from '../src/data/workouts';
 import { at, clip } from '../src/figure/play';
 import { FORE, len, SHIN, sole, solve, sub, THIGH, UPPER, type Body } from '../src/figure/rig';
 
 const limbs = (b: Body) => ({ L: b.L, R: b.R, l: b.l, r: b.r });
 describe('demonstration figure', () => {
-  it('has a movement for every exercise and every guide that shows one', () => {
-    for (const e of EXERCISES) expect(MOTIONS[e.id], e.id).toBeTruthy(); for (const w of Object.values(GUIDE)) if (w.motion) expect(MOTIONS[w.motion], w.id).toBeTruthy();
+  it('has a movement for every exercise', () => {
+    for (const e of [...STRENGTH, ...MOBILITY]) expect(MOTIONS[e.id], e.id).toBeTruthy();
   });
   it('reaches every target it is given', () => {
     const far: string[] = []; for (const [id, m] of Object.entries(MOTIONS)) m.keys.forEach((k, i) => { for (const [n, s] of Object.entries(limbs(solve(k)))) if (s.miss > 0.025) far.push(`${id} key ${i} ${n}: ${(s.miss * 100).toFixed(1)} cm`); }); expect(far).toEqual([]);
