@@ -9,7 +9,7 @@
 | Workout history survives rebuilding | Done | Browser test |
 | Missed workouts handled conservatively | Done | Coach tests: nothing is made up |
 | Readiness changes recommendations | Done | Unit and browser tests |
-| Checked video for every strength, warm-up, mobility, stretching, cool-down and rolling exercise | Done, with limits | 78 of 78. Movement confirmed from sample frames, not full viewing. See Videos |
+| Demonstration for every strength, warm-up, mobility, stretching, cool-down and rolling exercise | Done, with limits | 78 of 78, as a looping figure drawn on the device. Poses were reviewed on screen, not by a coach or physiotherapist |
 | Instructions on posture, movement, mistakes and safety | Done | A test fails if any is missing |
 | Warm-up, run and cool-down as one session | Done | Browser test |
 | Timers | Done | Browser test with a frozen page |

@@ -6,7 +6,7 @@ import { paceModel } from '../src/engine/paces';
 import { FROM, mkPlan, mkProfile } from './helpers';
 import { EX, EXERCISES } from '../src/data/exercises';
 import { ROUTINES, resolveRoutine } from '../src/engine/routines';
-import { VIDEOS } from '../src/data/videos';
+import { MOTIONS } from '../src/data/motions';
 import { isQuality, isRun, type Level, type Race } from '../src/engine/types';
 
 const levels: Level[] = ['starting', 'building', 'established'];
@@ -60,9 +60,9 @@ describe.each(levels)('annual plan: %s', level => {
   it('gives every run a warm-up, cool-down, objective, intensity and time', () => {
     for (const s of plan.sessions.filter(x => isRun(x.type))) { expect(s.warmup, s.title).toBeTruthy(); expect(s.cooldown).toBeTruthy(); expect(s.objective).toBeTruthy(); expect(s.min).toBeGreaterThan(8); expect(s.segments.length).toBeGreaterThan(0); expect(s.alternatives.length).toBeGreaterThan(0); }
   });
-  it('schedules strength with exercises that exist, have videos and suit the equipment', () => {
+  it('schedules strength with exercises that exist, have a demonstration and suit the equipment', () => {
     const st = plan.sessions.filter(s => s.type === 'strength'); expect(st.length).toBeGreaterThan(40);
-    for (const s of st) { expect(s.strength!.items.length).toBeGreaterThanOrEqual(3); for (const i of s.strength!.items) { expect(EX[i.ex]).toBeTruthy(); expect(VIDEOS[i.ex]?.length).toBeGreaterThan(0); } }
+    for (const s of st) { expect(s.strength!.items.length).toBeGreaterThanOrEqual(3); for (const i of s.strength!.items) { expect(EX[i.ex]).toBeTruthy(); expect(MOTIONS[i.ex]).toBeTruthy(); } }
   });
   it('only trains on available days', () => { for (const s of plan.sessions.filter(x => isRun(x.type) && x.type !== 'race')) expect(p.availableDays).toContain(dow(s.date)); });
 });
@@ -105,10 +105,9 @@ describe('level differences and goals', () => {
 });
 
 describe('exercise library', () => {
-  it('has a video, instructions and safety text for every exercise', () => {
+  it('has a demonstration, instructions and safety text for every exercise', () => {
     expect(EXERCISES.length).toBeGreaterThan(70); const ids = new Set(EXERCISES.map(e => e.id)); expect(ids.size).toBe(EXERCISES.length);
-    for (const e of EXERCISES) { expect(VIDEOS[e.id]?.length, e.id).toBeGreaterThan(0); expect(e.steps.length).toBeGreaterThanOrEqual(4); expect(e.mistakes.length).toBeGreaterThanOrEqual(3); for (const k of ['start', 'posture', 'breathing', 'tempo', 'rom', 'benefit', 'easier', 'harder', 'stop'] as const) expect(e[k].length, `${e.id}.${k}`).toBeGreaterThan(4); for (const s of e.subs) expect(ids.has(s), `${e.id} -> ${s}`).toBe(true); }
-    for (const v of Object.values(VIDEOS).flat()) expect(v[0]).toMatch(/^[\w-]{11}$/);
+    for (const e of EXERCISES) { expect(MOTIONS[e.id], e.id).toBeTruthy(); expect(e.steps.length).toBeGreaterThanOrEqual(4); expect(e.mistakes.length).toBeGreaterThanOrEqual(3); for (const k of ['start', 'posture', 'breathing', 'tempo', 'rom', 'benefit', 'easier', 'harder', 'stop'] as const) expect(e[k].length, `${e.id}.${k}`).toBeGreaterThan(4); for (const s of e.subs) expect(ids.has(s), `${e.id} -> ${s}`).toBe(true); }
   });
   it('routines contain known exercises and respect limitations', () => {
     for (const r of ROUTINES) { for (const i of r.items) expect(EX[i.ex], i.ex).toBeTruthy(); const res = resolveRoutine(r.id, { level: 'starting', equipment: [], limitations: ['achilles', 'knee', 'hamstring'] }); for (const i of res.items) expect(EX[i.ex].avoid.some(a => ['achilles', 'knee', 'hamstring'].includes(a))).toBe(false); if (r.id !== 'roll') expect(res.items.length, r.id).toBeGreaterThan(1); }

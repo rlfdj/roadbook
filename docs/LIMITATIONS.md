@@ -10,11 +10,11 @@
 | No scheduled notifications without a server | Reminders while the app is open, and calendar export with alerts |
 | No sync between devices | Backup and restore |
 | Storage can be cleared by the browser | Install prompt, persistent-storage request, backup reminders |
-| Videos, weather and street map need internet | Written technique, manual temperature entry, and the route drawn without a map |
+| Weather and street map need internet | Manual temperature entry, and the route drawn without a map |
 
 ## Set by this version
 
-- Videos are on YouTube, so ads, removal and YouTube's own data practices are outside this app's control.
+- The demonstration figure shows the shape and rhythm of a movement. It is not a filmed person, and it does not count your repetitions.
 - GPS elevation from phones is rough. It appears only when the device reports usable accuracy.
 - Calendar events use a fixed local time and do not update themselves. Import the file again after the plan changes.
 - Public-transport or pocket movement can fool the step estimate.

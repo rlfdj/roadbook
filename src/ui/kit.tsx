@@ -4,7 +4,6 @@ import { Icon } from './icons';
 import { back } from './router';
 import { state } from '../store/app';
 import { fmtDur, fmtPace, KM_PER_MI } from '../engine/paces';
-import { embedUrl, VIDEOS, watchUrl } from '../data/videos';
 import { statusOf } from '../engine/load';
 import { today } from '../engine/dates';
 import { isQuality, isRun, type PlannedSession, type Segment, type SessionType } from '../engine/types';
@@ -49,12 +48,6 @@ export const Item = ({ href, onClick, icon, plate, title, sub, right, rsub, chev
 export const More = ({ title, children, open }: { title: string; children: ComponentChildren; open?: boolean }) => <details class="more" open={open}><summary>{title}<Icon n="down" /></summary><div style={{ paddingBottom: 14 }}>{children}</div></details>;
 
 export function useOnline() { const [on, set] = useState(navigator.onLine); useEffect(() => { const f = () => set(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []); return on; }
-/** Nothing is requested from YouTube until the runner presses play. */
-export function Video({ id }: { id: string }) {
-  const v = VIDEOS[id]; const [i, setI] = useState(0); const [on, setOn] = useState(false); const online = useOnline(); useEffect(() => { setI(0); setOn(false); }, [id]); if (!v) return null; const [vid, ch, title, sec] = v[i] ?? v[0]; const len = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  return <div><div class="vid">{on && online ? <iframe src={embedUrl(vid) + '&autoplay=1'} title={title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerpolicy="strict-origin-when-cross-origin" /> : online ? <button type="button" class="poster" onClick={() => setOn(true)}><span class="pb"><Icon n="play" /></span><span class="b">{title}</span><span class="s">{ch}, {len}. Plays from YouTube.</span></button> : <div class="poster" style={{ cursor: 'default' }}><Icon n="video" /><span class="b">Video needs a connection</span><span class="s">The written instructions below cover the whole movement.</span></div>}</div>
-    <p class="vlinks"><a href={watchUrl(vid)} target="_blank" rel="noopener">Open in YouTube</a>{v.length > 1 && <button type="button" class="txt" style={{ fontSize: 14 }} onClick={() => setI((i + 1) % v.length)}>Show the other video ({v[(i + 1) % v.length][1]})</button>}</p></div>;
-}
 
 export function StructureBar({ segs, label }: { segs: Segment[]; label?: string }) { const len = (g: Segment) => g.sec ?? g.km! * 380; return <div class="bar" role="img" aria-label={label ?? 'Session structure: ' + summary(segs)}>{segs.map(g => <i class={g.kind} style={{ flex: `${len(g)} 1 0`, height: `${Math.max(18, g.rpe * 11)}%` }} />)}</div>; }
 const segLen = (g: Segment) => (g.km ? dist(g.km) : g.sec! < 90 && g.sec! % 60 ? `${g.sec} s` : g.sec! % 60 ? `${Math.floor(g.sec! / 60)}:${String(g.sec! % 60).padStart(2, '0')}` : `${g.sec! / 60} min`);

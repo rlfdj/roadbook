@@ -5,7 +5,8 @@ TypeScript, Preact and Vite. Two runtime dependencies: `preact` (interface) and 
 ```
 src/
   engine/   Training rules. Pure functions, no browser calls, fully testable.
-  data/     Exercises, workout guides, videos, fuelling, injury and safety content.
+  data/     Exercises, workout guides, figure movements, fuelling, injury and safety content.
+  figure/   The demonstration figure: skeleton, body shape, timing and WebGL drawing.
   store/    IndexedDB, in-memory state, backup and restore.
   io/       File parsers, Apple Health worker, calendar and GPX export, weather, reminders.
   track/    GPS filter, guided-session engine, audio cues, step estimate.
@@ -49,7 +50,6 @@ The build writes `sw.js` with a list of every file and a version hash. After the
 | Host | When | What it receives |
 |---|---|---|
 | `api.open-meteo.com`, `air-quality-api…`, `geocoding-api…` | You turn on weather | The place name you search, then coordinates rounded to about 1 km |
-| `www.youtube-nocookie.com` | You tap play | A normal video request |
 | `tile.openstreetmap.org` | You tap Show street map on a route | The map area around your route |
 
 Everything else stays on the device.

@@ -4,7 +4,6 @@
 
 | When | What |
 |---|---|
-| Every 3 months | `npm run videos:check`. Replace anything reported as gone |
 | Every 6 months | `npm outdated`, update, then `npm test`, `npm run build`, `npm run e2e` |
 | After an iOS update | Repeat the device checklist in [Testing](TESTING.md) |
 
@@ -23,7 +22,7 @@ Pushing to `main` tests, builds and publishes. If a test fails, the live version
 |---|---|
 | A training number | Constants at the top of `engine/plan.ts`. Run the tests, then update `TRAINING-ENGINE.md`. Rebuild the plan in the app for it to take effect |
 | A new coach rule | `engine/coach.ts`, with a test in `tests/rules.test.ts` |
-| A new exercise | `data/strength.ts` or `data/mobility.ts`, plus a video. A test fails if the text or video is missing |
+| A new exercise | `data/strength.ts` or `data/mobility.ts`, plus its key poses in `data/motions.ts`. A test fails if the text or poses are missing, out of reach or below the floor |
 | Colours and spacing | The first lines of `styles/app.css` |
 | Icons for the home screen | `scripts/icons.mjs`, then `npm run icons` |
 
