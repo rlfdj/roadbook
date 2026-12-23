@@ -88,3 +88,12 @@ $('parts').innerHTML = PARTS.map(p => `<li${now >= 0 && week >= p.from && week <
 const TABS = ['today', 'calendar', 'plan', 'help'];
 function tab() { const id = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today'; for (const x of TABS) { $(x).hidden = x !== id; const a = document.querySelector(`[data-tab="${x}"]`)!; if (x === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } scrollTo(0, 0); }
 addEventListener('hashchange', tab); tab(); go(home);
+
+// ---- New versions. Phones keep a saved copy of the page for a while, so ask the site whether this one is still current.
+declare const __BUILT__: string;
+$('version').textContent = `Updated ${new Date(__BUILT__).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+async function refresh() {
+  const mine = document.querySelector('script[src*="assets/"]')?.getAttribute('src'); if (!mine || document.visibilityState !== 'visible') return;
+  try { const r = await fetch(location.pathname, { cache: 'no-cache' }); if (!r.ok) return; const next = /<script[^>]+src="([^"]*assets\/[^"]+)"/.exec(await r.text())?.[1]; if (next && next !== mine && sessionStorage.getItem('tried') !== next) { sessionStorage.setItem('tried', next); location.reload(); } } catch { /* offline: carry on with this copy */ }
+}
+document.addEventListener('visibilitychange', refresh); refresh();
