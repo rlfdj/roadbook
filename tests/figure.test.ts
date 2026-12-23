@@ -18,4 +18,12 @@ describe('demonstration figure', () => {
       for (const [k, s] of Object.entries(limbs(b))) { const leg = k === 'L' || k === 'R'; if (Math.abs(len(sub(s.m, s.a)) - (leg ? THIGH : UPPER)) > 0.005 || Math.abs(len(sub(s.b, s.m)) - (leg ? SHIN : FORE)) > 0.012) bad.push(`${t} ${k} length`); if (![...s.a, ...s.m, ...s.b, ...s.d].every(Number.isFinite)) bad.push(`${t} ${k} not a number`); const y = Math.min(s.m[1], s.b[1]); if (y < 0.005) bad.push(`${t} ${k} joint ${(y * 100).toFixed(0)} cm`); if (leg && sole(s) < -0.03) bad.push(`${t} ${k} foot ${(sole(s) * 100).toFixed(0)} cm`); if (last) { const v = len(sub(s.b, limbs(last)[k as 'L'].b)); if (v > 0.45) bad.push(`${t} ${k} jumps ${v.toFixed(2)}`); } }
       last = b; } } expect([...new Set(bad.map(x => x.replace(/ at [\d.]+/, '')))]).toEqual([]);
   });
+  it('keeps the foot still on the ground while running and walking, and loops without a seam', () => {
+    for (const id of ['w-easy', 'w-walkrun']) {
+      const c = clip(MOTIONS[id]), go = c.m.go![0], pose = (f: number) => at(c, f * c.total); let still = 0; const n = 80;
+      for (let i = 0; i < n; i++) { const a = pose(i / n), b = pose((i + 0.999) / n); if (Math.abs(b.b.R.b[0] + b.went[0] - a.b.R.b[0] - a.went[0]) < 0.012 && sole(a.b.R) < 0.06) still++; }
+      expect(still / n, id).toBeGreaterThan(id === 'w-easy' ? 0.15 : 0.4); expect(go).toBeGreaterThan(1);
+      expect(len(sub(pose(0).b.R.b, pose(0.99999).b.R.b)), id).toBeLessThan(0.005);
+    }
+  });
 });

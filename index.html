@@ -2,28 +2,28 @@
 <html lang="en"><head><meta charset="utf-8">
 <link rel="icon" href="data:,">
 <title>Marathon training calendar</title>
-<meta name="claude:search" content="A beginner marathon training plan as a plain calendar. It shows what to do today with looping animated exercise demonstrations, a month view of runs, dumbbell strength days and rest days, and lets you mark each session done, partly done or missed. White page with brick-red run days and dark strength days. Also a running plan, training schedule or couch-to-marathon calendar.">
+<meta name="claude:search" content="A beginner marathon training plan as a plain calendar. It shows what to do today with looping animated exercise demonstrations, a month view of runs, dumbbell strength days and rest days, and lets you mark each session done, partly done or missed. Four tabs: Today, Calendar, Plan and Help. A grey 3D figure demonstrates each exercise. Also a running plan, training schedule or couch-to-marathon calendar.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-<header><h1>Marathon training calendar</h1><p id="count">Race day is Saturday 18 December 2027.</p></header>
+<header><h1>Marathon training calendar</h1><nav aria-label="Sections"><a href="#today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Today</a><a href="#calendar" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</a><a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-7 4 4 7-11"/></svg>Plan</a><a href="#help" data-tab="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.5v.2"/></svg>Help</a></nav></header>
 <main>
-<article id="day"></article>
-<div>
-<section aria-label="Calendar"><div class="nav cal"><h2 id="month"></h2><button id="back" aria-label="Previous month">←</button><button id="on" aria-label="Next month">→</button></div>
-<div class="grid names"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="grid" id="grid"></div></section>
-<section class="low"><h2>The year in five parts</h2><ol class="parts" id="parts"></ol></section>
-</div>
+<section id="today">
+  <div class="bar"><button id="prev" class="icon" aria-label="Previous day">←</button><p id="date"></p><button id="next" class="icon" aria-label="Next day">→</button></div>
+  <div class="title"><h2 id="title"></h2><p id="intro"></p></div>
+  <div id="stage"><canvas id="figure" tabindex="0" role="img" aria-label=""></canvas><p id="wait">Loading the figure…</p><p id="hint">Drag to turn</p><button id="play" class="chip"></button><button id="info" class="chip" aria-expanded="false" aria-controls="how">How to do it</button><div id="how"></div></div>
+  <div class="now"><div><h3 id="step"></h3><p id="amount"></p></div><p id="count"></p></div>
+  <ol id="steps"></ol>
+  <div class="go"><button id="back">Back</button><button id="on" class="main">Next</button></div>
+  <div id="marks"></div>
+</section>
+<section id="calendar" hidden>
+  <div class="bar"><button id="pm" class="icon" aria-label="Previous month">←</button><h2 id="month"></h2><button id="nm" class="icon" aria-label="Next month">→</button></div>
+  <div class="grid names"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="grid" id="grid"></div>
+</section>
+<section id="plan" hidden><h2 id="left"></h2><p id="race">Race day is Saturday 18 December 2027.</p><ol id="parts"></ol></section>
+<section id="help" hidden><h2>When it doesn’t go to plan</h2><details name="help"><summary>You couldn’t finish a run</summary><p>Walk the rest. It still counts, and you carry on with the next day as written.</p></details><details name="help"><summary>You missed a day</summary><p>Leave it. Don’t squeeze two sessions into one day to catch up. If it was the long run, do it on Sunday and make Monday a rest day.</p></details><details name="help"><summary>You missed about a week</summary><p>Do the last week you finished once more, then rejoin the calendar. After two weeks or more off, the plan needs adjusting.</p></details><details name="help"><summary>Something hurts</summary><p>Sore muscles are normal. Sharp pain, or pain that changes how you run, means stop. If it lasts more than a few days, see a doctor or physio. Chest pain, fainting or severe breathlessness is an emergency.</p></details><details name="help"><summary>It’s very hot</summary><p>Run before sunrise, use a treadmill, or cut the run short. Slow down and drink more. Dizziness, chills or confusion means stop and cool down right away.</p></details><details name="help"><summary>Before you start</summary><p>Check with a doctor first if you have a heart, lung or joint condition, take regular medication, or haven’t exercised in a long time.</p></details><p class="small">Your done and missed marks are saved only in this browser.</p></section>
 </main>
-<section class="low wide"><h2>When it doesn’t go to plan</h2><dl>
-<div><dt>You couldn’t finish a run</dt><dd>Walk the rest. It still counts, and you carry on with the next day as written.</dd></div>
-<div><dt>You missed a day</dt><dd>Leave it. Don’t squeeze two sessions into one day to catch up. If it was the long run, do it on Sunday and make Monday a rest day.</dd></div>
-<div><dt>You missed about a week</dt><dd>Do the last week you finished once more, then rejoin the calendar. After two weeks or more off, the plan needs adjusting.</dd></div>
-<div><dt>Something hurts</dt><dd>Sore muscles are normal. Sharp pain, or pain that changes how you run, means stop. If it lasts more than a few days, see a doctor or physio. Chest pain, fainting or severe breathlessness is an emergency.</dd></div>
-<div><dt>It’s very hot</dt><dd>Run before sunrise, use a treadmill, or cut the run short. Slow down and drink more. Dizziness, chills or confusion means stop and cool down right away.</dd></div>
-<div><dt>Before you start</dt><dd>Check with a doctor first if you have a heart, lung or joint condition, take regular medication, or haven’t exercised in a long time.</dd></div>
-</dl></section>
-<footer>Your done and missed marks are saved only in this browser.</footer>
 <script type="module" src="./src/main.ts"></script>
 </body></html>

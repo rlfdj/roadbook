@@ -1,7 +1,7 @@
 /** Every exercise as key poses for the demonstration figure. Metres; x forward, y up, z to the figure's right.
  *  tests/figure.test.ts checks that each pose is within reach and stays above the floor. */
 import { add, mirror, mix, mul, norm, sub, type At, type Body, type Limb, type O, type Pose, type V } from '../figure/rig';
-import type { Prim } from '../figure/mesh';
+import type { Prim } from '../figure/props';
 import type { Motion } from '../figure/play';
 
 const R = Math.PI / 180, sin = (d: number) => Math.sin(d * R), cos = (d: number) => Math.cos(d * R);
@@ -20,7 +20,7 @@ const both = (h: (side: number) => Limb) => ({ l: h(-1), r: h(1) });
 const feet = (h: (side: number) => Limb) => ({ L: h(-1), R: h(1) });
 /** Joint angles: flexion, bend, then abduction and pointing of the foot. */
 const A = (a: number, e = 0, b = 0, q = 0): Limb => ({ a, e, b, q });
-const HIPS = both(() => ({ pl: [0.03, 0.1, 0.17], k: [-0.45, 0.1, 1], d: [0.86, -0.5, 0] } as Limb));
+const HIPS = both(() => ({ pl: [0.02, 0.125, 0.185], k: [-0.45, 0.1, 1], d: [0.86, -0.5, 0] } as Limb));
 const hipHands = { l: { ...HIPS.l, k: [-0.45, 0.1, -1] as V }, r: HIPS.r };
 const HANG = both(() => A(5, 12, 7));
 const FRONT = both(() => ({ ch: [0.2, 0.17, 0.02], k: [-0.2, -1, 0] } as Limb));
@@ -57,10 +57,8 @@ const loop = (b: Body, up: number): Prim[] => { const l = mix(b.L.m, b.L.a, up),
 const hold = (at: At, o: V = [0, 0, 0], k?: V): Limb => ({ at, o, k });
 
 // ---- Walking and running. Angles at contact, mid-stance, push-off and flight, for the leading leg; the other leg is half a cycle later.
-type Leg4 = [number, number, number][];
-const gait = (lead: Leg4, trail: Leg4, o: { lean?: number; arm?: number; elbow?: number; air?: number[]; bob?: number }): Pose[] => flip(lead.map(([a, e, q], i) => { const n = lead.length, ph = Math.cos((i / n) * Math.PI); const s = (o.arm ?? 34) * ph; return { h: [0, 0.9, 0], o: [o.lean ?? 5, 0, 0, 0], c: [o.lean ?? 5, 0, 0, 9 * ph], n: [2], R: A(a, e, 0, q), L: A(trail[i][0], trail[i][1], 0, trail[i][2]), r: A(-s - 6, o.elbow ?? 92, 8), l: A(s - 6, o.elbow ?? 92, 8), g: o.air?.[i] ?? 0 } as Pose; }));
-const run = (k: number, step: number, o: { lean?: number; cam?: Motion['cam']; props?: Motion['props'] } = {}): Motion => ({ keys: onward(gait([[25 * k, 14, -4], [12, 34, 0], [-22 * k, 14, 38], [-14 * k, 58, 30]], [[-16 * k, 62 + 34 * k, 25], [14, 88 + 26 * k, 15], [48 * k, 84, 5], [44 * k, 44, 0]], { lean: o.lean ?? 5, arm: 28 + 12 * k, air: [0, 0, 0, 0.045 * k] }), [2.4 * k, 0, 0]), flow: true, move: step, go: [2.4 * k, 0, 0], cam: o.cam ?? [24, 5], props: o.props, still: 2, grip: true });
-const WALK: Motion = { keys: onward(gait([[24, 3, -8], [8, 10, 0], [-10, 4, 6]], [[-20, 14, 30], [-6, 52, 25], [22, 40, 0]], { lean: 1, arm: 22, elbow: 22 }), [1.4, 0, 0]), flow: true, move: 0.19, go: [1.4, 0, 0], cam: [22, 6] };
+const run = (step: number, o: { cam?: Motion['cam']; props?: Motion['props'] } = {}): Motion => ({ keys: [], rec: 'run', time: step * 8, cam: o.cam ?? [24, 5], props: o.props, grip: true });
+const WALK: Motion = { keys: [], rec: 'walk', cam: [22, 6] };
 
 // ---- Poses used more than once
 const squatDown = (o: Partial<Pose> = {}): Pose => ({ h: [-0.26, 0.5, 0], o: [38], n: [14], ...feet(s => F(0, s * 0.15, { w: 12 * s })), ...both(() => A(128, 4, 2)), ...o });
@@ -69,7 +67,7 @@ const lungeR = (o: Partial<Pose> = {}): Pose => ({ h: [0, 0.5, 0], o: [4], R: F(
 const plank = (o: Partial<Pose> = {}): Pose => ({ h: [0, 0.29, 0], o: [84.5], n: [74], ...feet(s => F(-1.022, s * 0.08, { h: 80 })), ...both(s => H(0.7, 0.045, s * 0.16, { d: FLOOR, k: [-0.6, -1, 0] })), ...o });
 /** Right elbow under the shoulder, forearm towards the viewer. */
 const sideArm: Limb = H(-0.49, 0.045, 0.27, { k: [0, -1, -0.3], d: [0, -0.1, 1] });
-const topHand: Limb = { pl: [0.04, 0.08, 0.13], k: [0.2, 1, 0.3], d: [0.8, -0.3, 0.2] };
+const topHand: Limb = { pl: [0.03, 0.1, 0.16], k: [0.2, 1, 0.3], d: [0.8, -0.3, 0.2] };
 const WALLH = (x: number, y = 1.32) => both(s => H(x - 0.12, y, s * 0.17, { d: [0.55, 0.85, 0], k: [-0.4, -1, 0.3 * s] }));
 const SEATED_BACK = (x: number) => both(s => H(x, 0.05, s * 0.26, { d: [-1, -0.15, 0], k: [-1, 0, 0.2 * s] }));
 
@@ -110,7 +108,7 @@ export const MOTIONS: Record<string, Motion> = {
   'band-pull-apart': { keys: [[0.5, 0.16], [0.17, 0.66]].map(([x, z]) => stand({ ...feet(s => F(0, s * 0.11)), ...both(s => H(x, 1.34, s * z, { k: [-1, -0.4, 0.2 * s], d: [z > 0.4 ? 0.3 : 1, 0, z > 0.4 ? s : 0] })) })), move: [1.1, 1.3], hold: [0.7, 0.3], cam: [58, 14], grip: true, props: b => band(grip(b, 'l'), grip(b, 'r')) },
   'leg-press': { keys: [0.45, 0.81].map(r => ({ h: [0, 0.36, 0], o: [-46], n: [-34], ...feet(s => ({ p: [r * cos(33), 0.36 + r * sin(33), s * 0.12], d: [-sin(33), cos(33), 0], k: [-0.4, 1, 0.12 * s] })), ...both(s => ({ p: [0.06, 0.3, s * 0.27], d: [0.4, -1, 0] })) } as Pose)), move: [1.2, 1.7], hold: [0.3, 0.3], cam: [20, 10], props: b => { const d: V = [cos(33), sin(33), 0]; const c = add(mix(b.L.b, b.R.b, 0.5), d, 0.105); return [{ k: 'box', c: add(c, [-sin(33), cos(33), 0], 0.06), s: [0.46, 0.05, 0.6], n: d, col: 'dark' }, { k: 'box', c: [-0.33, 0.48, 0], s: [0.72, 0.08, 0.42], n: [0.72, 0.69, 0] }, { k: 'box', c: [0.05, 0.2, 0], s: [0.34, 0.08, 0.42], n: [-0.3, 1, 0] }, ...[-1, 1].map(s => rod([0.1, 0.08, s * 0.34], [1.15, 0.76, s * 0.34], 0.022))]; } },
   'leg-curl': { keys: [6, 104].map(e => ({ h: [0, 0.62, 0], o: [90], n: [84], ...feet(() => A(0, e, 0, 10)), ...both(s => H(0.62, 0.36, s * 0.24, { d: [0, -1, 0], k: [-0.3, 0, s] })) } as Pose)), move: [1.2, 1.7], hold: [0.6, 0.3], cam: [18, 12], grip: true, props: b => { const c = mix(b.L.b, b.R.b, 0.5), k = mix(b.L.m, b.R.m, 0.5); const ax = norm(sub(c, k)); const back = norm(sub(mul(b.pel.f, -1), mul(ax, -b.pel.f[1] * ax[1])), [0, 1, 0]); const p = add(add(k, ax, 0.38), [-ax[1] * -1, -ax[0], 0], ax[0] < 0 ? 0.085 : 0.085); void back; return [...bench(0.14, 1.12, 0.5), rod(add(p, [0, 0, 1], -0.22), add(p, [0, 0, 1], 0.22), 0.045, 'accent'), rod([k[0], k[1], 0.25], add(p, [0, 0, 1], 0.25), 0.016)]; } },
-  'farmers-carry': { ...WALK, keys: WALK.keys.map(k => ({ ...k, ...both(() => A(1, 5, 8)) })), grip: true, cam: [36], props: dumbs([1, 0, 0]) },
+  'farmers-carry': { ...WALK, carry: true, time: 1.2, grip: true, cam: [36], props: dumbs([1, 0, 0]) },
   'star-reach': { keys: (() => { const c = stand({ L: H(0.02, 0.14, -0.13, { k: [1, 0.3, 0], d: [1, -0.2, 0] }), R: F(0, 0.04), ...hipHands }); const p = (l: V, h: V, o: O, d: V): Pose => ({ ...c, h, o, L: { p: l, d, k: [1, 0.4, 0] } }); return [c, p([0.42, 0.12, -0.1], [-0.14, 0.78, 0], [8], [1, -0.25, 0]), c, p([0.02, 0.12, -0.6], [-0.1, 0.76, 0], [14], [1, -0.25, 0]), c, p([-0.5, 0.13, -0.42], [-0.06, 0.74, 0], [28], [0.8, -0.6, 0])]; })(), move: 0.9, hold: [0.15, 0.35], cam: [42, 16] },
   'single-leg-balance': { keys: [stand({ L: F(0, -0.1), R: F(0, 0.05) }), stand({ L: A(28, 52), R: F(0, 0.05), ...both(() => A(4, 14, 22)) })], move: [1, 1], hold: [3, 0.5], cam: [40] },
   // ---- Dynamic warm-up and drills
@@ -129,7 +127,7 @@ export const MOTIONS: Record<string, Motion> = {
   'butt-kicks': { grip: true, keys: onward(flip([{ h: [0, 0.9, 0], o: [6], R: A(4, 128, 0, 24), L: A(2, 12, 0, 10), r: A(-24, 90, 6), l: A(30, 90, 6), g: 0 }, { h: [0, 0.9, 0], o: [6], R: A(14, 58, 0, 10), L: A(-8, 48, 0, 26), r: A(2, 90, 6), l: A(4, 90, 6), g: 0.03 }]), [0.9, 0, 0]), flow: true, move: 0.16, go: [0.9, 0, 0], cam: [18, 6], still: 0 },
   carioca: { keys: ([[-0.2, 0, 0.2, 0, 0], [0.42, 0.17, 0.2, 26, 0.28], [0.42, 0, 0.82, 0, 0.6], [1.04, -0.17, 0.82, -26, 0.9]] as number[][]).map(([lz, lx, rz, tw, h]) => ({ h: [0, 0.89, h], o: [3, tw], c: [3, -tw * 0.3], n: [0], L: F(lx, lz, { h: 14 }), R: F(0, rz, { h: 14 }), ...both(() => A(10, 14, 68)) } as Pose)), flow: true, move: 0.42, go: [0, 0, 1.24], cam: [64, 10] },
   pogo: { keys: [{ h: [0, 0.9, 0], o: [2], ...feet(() => A(9, 20, 0, 6)), ...hipHands, g: 0.012 }, { h: [0, 0.9, 0], o: [2], ...feet(() => A(1, 3, 0, 44)), ...hipHands, g: 0.075 }], move: 0.24, hold: 0, cam: [34, 6] },
-  'strides-drill': run(1.12, 0.085, { lean: 7 }),
+  'strides-drill': run(0.085),
   // ---- Mobility
   'ankle-wall': { keys: [{ h: [-0.2, 0.8, 0], o: [6] }, { h: [-0.03, 0.74, 0], o: [8] }].map(p => ({ ...p, R: F(0.08, 0.09), L: F(-0.5, -0.09, { h: 18 }), ...both(s => H(0.29, 1.24, s * 0.2, { d: [0.4, 0.9, 0], k: [-0.4, -1, 0.5 * s] })) } as Pose)), move: [1.3, 1], hold: [0.8, 0.3], cam: [18], props: () => [wall(0.42)] },
   'hip-9090': { keys: (() => { const p = (z: number): Pose => ({ h: [0, 0.115, 0], o: [-24], n: [-6, z * 14], ...feet(s => ({ p: [0.42, 0.075, s * 0.3], k: [0.1, 1 - Math.abs(z) * 0.97, z], d: [0.8, 0, z ? z * -0.4 : 0.2 * s] })), ...SEATED_BACK(-0.36) }); return [p(1), p(0), p(-1), p(0)]; })(), move: 0.9, hold: [0, 0.8, 0, 0.8], cam: [62, 24], still: 2 },
@@ -155,9 +153,9 @@ export const MOTIONS: Record<string, Motion> = {
   'roll-tspine': { keys: [{ h: [0, 0.2, 0], o: [-84], c: [-76], n: [-58] }, { h: [0, 0.2, 0], o: [-86], c: [-108], n: [-112] }].map(p => ({ ...p, ...feet(s => F(0.42, s * 0.11)), ...both(s => ({ ch: [-0.05, 0.42, 0.06], k: [0.5, 0.75, s], d: [-0.3, 0.2, -0.7 * s] })) } as Pose)), move: 1.6, hold: [0.9, 0.3], cam: [16, 12], props: () => [roller(-0.34)] },
   'roll-foot': { keys: [-0.06, 0.07].map(x => stand({ h: [-0.02, 0.915, -0.03], L: F(-0.05, -0.1), R: { p: [x, 0.148, 0.1], d: [1, -0.06, 0], k: [1, 0.3, 0] } })), move: 1.2, hold: 0.15, near: true, cam: [12, 12], props: () => [{ k: 'ball', c: [0.055, 0.033, 0.1], r: 0.033, col: 'accent' }] },
   'legs-wall': { keys: [0, 1].map(br => ({ h: [0, 0.11, 0], o: [-90], n: [-86], ...feet(() => A(88, 3)), ...both(s => H(-0.12, 0.045, s * 0.52, { d: [0.8, 0, 0.6 * s], k: [-0.3, 0.3, s] })), br } as Pose)), move: [2.2, 2.8], hold: 0.4, cam: [14, 12], props: () => [box(0.17, 1, 0, 0.06, 2, 1.4, 'wall')] },
-  breathing: { keys: [0, 1].map(br => ({ h: [0, 0.11, 0], o: [-90], n: [-86], ...feet(s => F(0.42, s * 0.1)), r: { pl: [0.13 + 0.03 * br, 0.2, -0.02], k: [0, -0.4, 1], d: [-0.05, 0, -1] }, l: { ch: [0.14, 0.2, -0.0], k: [0, -0.4, -1], d: [-0.05, 0, 1] }, br } as Pose)), move: [2.2, 3], hold: [0.4, 0.5], cam: [20, 18] },
+  breathing: { keys: [0, 1].map(br => ({ h: [0, 0.11, 0], o: [-90], n: [-86], ...feet(s => F(0.42, s * 0.1)), r: { pl: [0.17 + 0.02 * br, 0.17, 0.05], k: [0, -0.4, 1], d: [-0.05, 0.12, -1] }, l: { ch: [0.185, 0.16, -0.06], k: [0, -0.4, -1], d: [-0.05, 0.12, 1] }, br } as Pose)), move: [2.2, 3], hold: [0.4, 0.5], cam: [20, 18] },
   // ---- Workout guides
-  'w-walkrun': WALK, 'w-easy': run(0.72, 0.098), 'w-long': run(0.78, 0.096), 'w-tempo': run(0.92, 0.09, { lean: 6 }), 'w-threshold': run(0.98, 0.088, { lean: 6 }), 'w-interval': run(1.08, 0.086, { lean: 7 }), 'w-fartlek': run(1.02, 0.088, { lean: 6 }), 'w-form': run(0.85, 0.092),
-  'w-hills': run(0.86, 0.092, { lean: 12, cam: [14, 4, -8] }),
-  'w-treadmill': run(0.82, 0.094, { props: () => [box(0.1, -0.05, 0, 1.7, 0.09, 0.62, 'dark'), rod([0.82, 0, -0.33], [0.98, 1.1, -0.33], 0.022), rod([0.82, 0, 0.33], [0.98, 1.1, 0.33], 0.022), box(0.98, 1.12, 0, 0.16, 0.05, 0.7, 'dark')] }),
+  'w-walkrun': WALK, 'w-easy': run(0.098), 'w-long': run(0.096), 'w-tempo': run(0.09), 'w-threshold': run(0.088), 'w-interval': run(0.086), 'w-fartlek': run(0.088), 'w-form': run(0.092),
+  'w-hills': run(0.092, { cam: [14, 4, -8] }),
+  'w-treadmill': run(0.094, { props: () => [box(0.1, -0.05, 0, 1.7, 0.09, 0.62, 'dark'), rod([0.82, 0, -0.33], [0.98, 1.1, -0.33], 0.022), rod([0.82, 0, 0.33], [0.98, 1.1, 0.33], 0.022), box(0.98, 1.12, 0, 0.16, 0.05, 0.7, 'dark')] }),
 };
