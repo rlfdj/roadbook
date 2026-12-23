@@ -1,0 +1,8 @@
+/** Foreground step estimate from the accelerometer: band-limited magnitude with an adaptive peak threshold. Labelled "estimated" wherever shown. */
+export class StepDetector { private g = 9.8; private s = 0; private last = 0; private up = false; private amp = 1.2; count = 0; private run: number[] = [];
+  add(m: number, t: number) { this.g += 0.02 * (m - this.g); this.s += 0.3 * (m - this.g - this.s); if (!this.up && this.s > this.amp * 0.55) { this.up = true; const dt = t - this.last; if (dt > 260) { if (dt < 1500) this.run.push(t); else this.run = [t]; this.last = t; if (this.run.length === 6) this.count += 6; else if (this.run.length > 6) this.count++; } } if (this.up) this.amp = Math.max(1, Math.min(4, this.amp + 0.05 * (this.s - this.amp))); if (this.s < 0) this.up = false; return this.count; } }
+export class StepCounter { private d = new StepDetector(); count = 0; constructor(private on: (n: number) => void) {}
+  static supported = () => typeof window !== 'undefined' && 'DeviceMotionEvent' in window && 'ontouchstart' in window;
+  private h = (e: DeviceMotionEvent) => { const a = e.accelerationIncludingGravity; if (!a || a.x === null) return; const n = this.d.add(Math.hypot(a.x, a.y!, a.z!), e.timeStamp); if (n !== this.count) { this.count = n; this.on(n); } };
+  async start() { const D = DeviceMotionEvent as any; if (typeof D.requestPermission === 'function') { try { if ((await D.requestPermission()) !== 'granted') return false; } catch { return false; } } addEventListener('devicemotion', this.h); return true; }
+  stop() { removeEventListener('devicemotion', this.h); } }
