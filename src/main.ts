@@ -2,6 +2,7 @@ import './style.css';
 import { MOBILITY } from './data/mobility';
 import { MOTIONS } from './data/motions';
 import { STRENGTH } from './data/strength';
+import { begin, forget, prepare, saved, timing } from './clock';
 import type { Stage } from './figure/render';
 import { dateOf, dayPlan, DAYS, indexOf, PARTS, WEEKS, type Item } from './plan';
 
@@ -47,13 +48,14 @@ canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [-12, 0], Arrow
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; wake(); });
 
 // ---- Today
-const stepsOf = (i: number): (Item & { group?: string })[] => { const p = dayPlan(i); if (p.kind === 'rest') return [{ name: 'Rest and recover', amount: 'All day', motion: 'breathing' }]; return [...p.items, ...(p.then?.items ?? []).map(x => ({ ...x, group: p.then!.title }))]; };
+const stepsOf = (i: number): Item[] => { const p = dayPlan(i); if (p.kind === 'rest') return [{ name: 'Rest and recover', amount: 'All day', motion: 'breathing' }]; return [...p.items, ...(p.then?.items ?? []).map(x => ({ ...x, group: p.then!.title }))]; };
 const howTo = (x: Item): How => (x.id ? GUIDE[x.id] : x.motion === 'breathing' ? RESTING : x.motion === 'w-walkrun' ? WALKING : RUNNING);
 function drawToday() {
   const p = dayPlan(day), k = marks[iso(day)], list = stepsOf(day), x = list[step], lastStep = step === list.length - 1, rest = p.kind === 'rest'; $('today').dataset.kind = p.kind;
   $('date').innerHTML = `<b>${day === now ? 'Today, ' : day === now + 1 ? 'Tomorrow, ' : ''}${full(day)}</b><span>Week ${p.week} of ${WEEKS}${p.easier ? ', easier week' : ''}${day === home ? '' : ` · <button id="home">${now < 0 ? 'Go to day 1' : 'Go to today'}</button>`}</span>`;
   $<HTMLButtonElement>('prev').disabled = day === 0; $<HTMLButtonElement>('next').disabled = day === DAYS - 1;
-  $('title').textContent = p.title; $('intro').textContent = p.intro; $('step').textContent = x.name; $('amount').textContent = x.amount; $('count').textContent = rest ? '' : `${step + 1} of ${list.length}`;
+  $('title').textContent = p.title; $('intro').textContent = p.intro; $('step').textContent = x.name; $('amount').textContent = x.amount; $('count').textContent = rest ? '' : `${x.group ? `${x.group}, ` : ''}${step + 1} of ${list.length}`;
+  $('time').hidden = !x.timer; $('time').textContent = x.timer?.length === 1 && x.timer[0].name === 'Rest' ? 'Rest 1 min' : 'Start timer';
   $('steps').innerHTML = rest ? '' : list.map((s, i) => `${s.group && s.group !== list[i - 1]?.group ? `<li class="group">${s.group}</li>` : ''}<li><button data-step="${i}" ${i === step ? 'aria-current="step"' : ''} aria-label="${s.name}, ${s.amount}"><span>${s.name}</span><span>${s.amount}</span></button></li>`).join('');
   const g = howTo(x); $('how').innerHTML = `<h3>${x.name}</h3><p>${g.start}</p><ol>${g.steps.map(s => `<li>${s}</li>`).join('')}</ol>${x.id && WEIGHT[x.id] ? `<p>${WEIGHT[x.id]}</p>` : ''}${rest ? '' : `<p><b>Too hard?</b> ${g.easier}</p>`}${p.note && (!x.id || STRENGTH.some(e => e.id === x.id)) ? `<p>${p.note}</p>` : ''}`;
   $('today').querySelector<HTMLElement>('.go')!.hidden = rest; $<HTMLButtonElement>('back').disabled = step === 0; $('on').textContent = lastStep ? (k === 'done' ? 'Finished ✓' : 'Finish') : 'Next';
@@ -66,6 +68,12 @@ const move = (s: number) => { step = s; $('how').scrollTop = 0; drawToday(); };
 $('prev').addEventListener('click', () => go(day - 1)); $('next').addEventListener('click', () => go(day + 1)); $('date').addEventListener('click', e => { if ((e.target as Element).id === 'home') { go(home); $('next').focus(); } });
 $('info').addEventListener('click', () => openHow(!$('stage').classList.contains('open')));
 $('back').addEventListener('click', () => move(Math.max(0, step - 1))); $('on').addEventListener('click', () => { if (step < stepsOf(day).length - 1) move(step + 1); else mark('done'); });
+/** A finished countdown moves on to the next step. A rest between sets stays where it is, because there may be another set. */
+function count(from?: number, heldAt?: number) {
+  const x = stepsOf(day)[step]; if (!x.timer) return; openHow(false);
+  begin(x.timer, !x.id, { day: iso(day), step }, finished => { if (finished && x.timer!.length + (x.id ? 0 : 1) > 1 && step < stepsOf(day).length - 1) move(step + 1); else drawToday(); ($('time').hidden ? $('on') : $('time')).focus(); void refresh(); }, from, heldAt);
+}
+$('time').addEventListener('click', () => { prepare(); count(); });
 $('steps').addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-step]'); if (b) { move(+b.dataset.step!); $('steps').querySelector<HTMLElement>(`[data-step="${step}"]`)?.focus(); } });
 $('marks').addEventListener('click', e => { const m = (e.target as Element).closest<HTMLElement>('[data-mark]')?.dataset.mark as Mark | undefined; if (m) { mark(marks[iso(day)] === m ? undefined : m); $('marks').querySelector<HTMLElement>(`[data-mark="${m}"]`)?.focus(); } });
 
@@ -88,12 +96,15 @@ $('parts').innerHTML = PARTS.map(p => `<li${now >= 0 && week >= p.from && week <
 const TABS = ['today', 'calendar', 'plan', 'help'];
 function tab() { const id = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today'; for (const x of TABS) { $(x).hidden = x !== id; const a = document.querySelector(`[data-tab="${x}"]`)!; if (x === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } scrollTo(0, 0); }
 addEventListener('hashchange', tab); tab(); go(home);
+// Pick a running timer up again if the phone closed the page.
+{ const s = saved(), i = s ? Array.from({ length: DAYS }, (_, n) => n).find(n => iso(n) === s.day) : undefined; if (s && i !== undefined && stepsOf(i)[s.step]?.timer && Date.now() - s.from < 6 * 36e5) { go(i, s.step); location.hash = 'today'; tab(); count(s.from, s.heldAt); } else if (s) forget(); }
 
 // ---- New versions. Phones keep a saved copy of the page for a while, so ask the site whether this one is still current.
 declare const __BUILT__: string;
 $('version').textContent = `Updated ${new Date(__BUILT__).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
 async function refresh() {
-  const mine = document.querySelector('script[src*="assets/"]')?.getAttribute('src'); if (!mine || document.visibilityState !== 'visible') return;
-  try { const r = await fetch(location.pathname, { cache: 'no-cache' }); if (!r.ok) return; const next = /<script[^>]+src="([^"]*assets\/[^"]+)"/.exec(await r.text())?.[1]; if (next && next !== mine && sessionStorage.getItem('tried') !== next) { sessionStorage.setItem('tried', next); location.reload(); } } catch { /* offline: carry on with this copy */ }
+  const mine = document.querySelector('script[src*="assets/"]')?.getAttribute('src'); if (!mine || timing() || document.visibilityState !== 'visible') return;
+  try { const r = await fetch(location.pathname, { cache: 'no-cache' }); if (!r.ok) return; const next = /<script[^>]+src="([^"]*assets\/[^"]+)"/.exec(await r.text())?.[1]; if (next && next !== mine && !timing() && sessionStorage.getItem('tried') !== next) { sessionStorage.setItem('tried', next); location.reload(); } } catch { /* offline: carry on with this copy */ }
 }
 document.addEventListener('visibilitychange', refresh); refresh();
+if (import.meta.env.PROD && document.querySelector('script[src*="assets/"]')) navigator.serviceWorker?.register('./sw.js', { updateViaCache: 'none' }).catch(() => { /* works online only */ });

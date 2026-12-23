@@ -1,3 +1,10 @@
+/* Barlow, by Jeremy Tribby, under the SIL Open Font License */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("@fontsource/barlow/files/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url("@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url("@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fff, #151515); --ink: light-dark(#171717, #f2f2f2); --mute: light-dark(#5e5e5e, #ababab); --line: light-dark(#e2e2e2, #343434); --soft: light-dark(#f1f1f1, #232323);
@@ -6,7 +13,7 @@
   --cond: "Barlow Semi Condensed", Barlow, system-ui, sans-serif;
 }
 :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
-* { box-sizing: border-box; min-width: 0; } [hidden] { display: none !important; }
+* { box-sizing: border-box; min-width: 0; touch-action: manipulation; /* no zoom on double tap; pinching still works */ } [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 Barlow, system-ui, sans-serif; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 h1, h2, h3, p, ol { margin: 0; padding: 0; } ol { list-style: none; }
@@ -35,10 +42,19 @@ main { flex: 1; min-height: 0; } main > section { height: 100%; overflow-y: auto
 .chip { position: absolute; bottom: 10px; z-index: 2; background: var(--bg); min-height: 44px; } #play { right: 10px; } #info { left: 10px; } #stage.open #info { left: 0; right: 0; bottom: 8px; background: var(--soft); }
 #how { position: absolute; inset: 0 0 62px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-y: auto; display: none; } #stage.open #how { display: grid; gap: 8px; align-content: start; } #stage.open #play { display: none; } #stage.open { background: none; } #stage.open canvas { visibility: hidden; }
 #how ol { list-style: decimal; padding-left: 22px; }
-.now { display: flex; justify-content: space-between; align-items: end; gap: 12px; } #step { font-size: 24px; } #amount { font-size: 19px; } #count { color: var(--mute); white-space: nowrap; }
+.now { display: flex; justify-content: space-between; align-items: end; gap: 12px; } #step { font-size: 24px; } #amount { font-size: 19px; margin-right: 8px; } #count { color: var(--mute); white-space: nowrap; } #time { flex: none; }
 #steps { display: flex; gap: 5px; } #steps li { flex: 1; } #steps .group { display: none; } #steps button { width: 100%; min-height: 24px; padding: 0; background: none; display: grid; align-items: center; } #steps button::before { content: ""; height: 6px; border-radius: 3px; background: var(--line); } #steps button[aria-current]::before { background: var(--red); } #steps span { display: none; }
 .go { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; } .main { background: var(--red); color: #fff; } .go button { min-height: 50px; font-size: 19px; }
 #marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #marks:empty { display: none; } #marks button { background: none; border: 1.5px solid var(--line); } #marks button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Countdown: under the figure for holds and rests, the whole screen for running and walking */
+.timing :is(header, .bar, .now, .go, #marks, #steps, #info, #play, #hint) { display: none !important; } .timing.big :is(.title, #stage) { display: none !important; }
+#clock { display: grid; gap: 8px; text-align: center; } #clock .top { display: flex; justify-content: center; align-items: baseline; gap: 10px; min-height: 34px; } #word { font: 700 28px/1.2 var(--cond); } #part { font-size: 19px; }
+#tick { font: 700 104px/0.95 var(--cond); font-variant-numeric: tabular-nums; } .track { height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); } #fill { display: block; height: 100%; background: var(--red); transform-origin: left; transform: scaleX(0); }
+.low { min-height: 25px; font-size: 18px; } .keys { display: flex; gap: 8px; } .keys button { flex: 1; min-height: 54px; font-size: 19px; } #hold { background: var(--red); color: #fff; flex: 1.4; } #awake { font-size: 14px; color: var(--mute); }
+.big #clock { position: fixed; inset: 0; z-index: 9; background: var(--bg); padding: max(40px, calc(env(safe-area-inset-top, 0px) + 24px)) 20px max(20px, env(safe-area-inset-bottom, 0px)); grid-template-rows: auto 1fr auto auto auto auto; gap: 14px; }
+.big #clock .top { display: block; } .big #word { font-size: min(22vw, 13vh, 130px); line-height: 1; } .big #part { font-size: 26px; min-height: 38px; } .big #tick { align-self: center; font-size: min(42vw, 34vh, 340px); } .big .track { height: 12px; border-radius: 6px; } .big .low { font-size: 22px; min-height: 64px; } .big .keys { width: 100%; max-width: 560px; margin: auto; } .big .keys button { min-height: 72px; font-size: 22px; }
+.big #clock[data-kind=go] { background: var(--red); color: #fff; } .big #clock[data-kind=go] #hold { background: #fff; color: #7c1d0e; } .big #clock[data-kind=go] .keys button:not(#hold) { background: #7c1d0e; } .big #clock[data-kind=go] .track { background: #7c1d0e; } .big #clock[data-kind=go] #fill { background: #fff; } .big #clock[data-kind=go] #awake { color: #fff; }
 
 /* Calendar */
 #calendar { display: flex; flex-direction: column; gap: 10px; }
@@ -59,7 +75,7 @@ main { flex: 1; min-height: 0; } main > section { height: 100%; overflow-y: auto
   header { order: 0; border: 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; } h1 { position: static; width: auto; height: auto; clip-path: none; font-size: 24px; } nav { display: flex; gap: 6px; } nav a { font-size: 18px; padding: 16px 14px 13px; border-bottom: 3px solid transparent; } nav a[aria-current] { border-color: currentColor; } nav svg { display: none; }
   main > section { padding: 20px 28px 24px; } #calendar { max-width: 1240px; margin: auto; }
   #today { display: grid; max-width: 1320px; margin: auto; grid-template: "bar stage" auto "title stage" auto "now stage" auto "how stage" auto "steps stage" 1fr "go stage" auto "marks stage" auto / minmax(330px, 400px) minmax(0, 1fr); gap: 12px 28px; }
-  .bar { grid-area: bar; } #calendar .bar { max-width: 420px; } .title { grid-area: title; display: block; } #stage { grid-area: stage; } .now { grid-area: now; display: none; } .go { grid-area: go; } #marks { grid-area: marks; }
+  .bar { grid-area: bar; } #calendar .bar { max-width: 420px; } .title { grid-area: title; display: block; } #stage { grid-area: stage; } .now { grid-area: now; } .now > div { display: none; } #time { flex: 1; min-height: 50px; } #clock { grid-area: steps; align-content: start; padding-top: 20px; } .timing header { display: flex !important; visibility: hidden; } .go { grid-area: go; } #marks { grid-area: marks; }
   #steps { grid-area: steps; display: block; overflow-y: auto; margin-inline: -10px; } #steps .group { display: block; padding: 10px 10px 4px; font: 600 19px var(--cond); } #steps button { display: flex; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 10px; font-size: 18px; text-align: left; } #steps button::before { display: none; } #steps button[aria-current] { background: var(--soft); color: inherit; box-shadow: inset 0 0 0 2px var(--red); } #steps span { display: block; } #steps span + span { white-space: nowrap; font-weight: 500; color: var(--mute); }
   #how { inset: auto auto 66px 10px; width: min(400px, 70%); max-height: calc(100% - 86px); padding: 16px 18px; } #stage.open #play { display: block; } #stage.open { background: radial-gradient(ellipse at 50% 38%, var(--stage), var(--stage-2)); } #stage.open canvas { visibility: visible; } #stage.open #info { left: 10px; right: auto; bottom: 10px; background: var(--bg); }
 }

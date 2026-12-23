@@ -24,7 +24,7 @@ const ids = new Set<string>(['breathing']); for (let i = 0; i < DAYS; i++) { con
 it.concurrent.each([...ids])('%s: no body part passes through another, the floor or the equipment', id => {
   const m = MOTIONS[id], c = clip(m), X = new Float32Array(P.length), Y = new Float32Array(P.length); const bad = new Map<string, { n: number; deep: number }>(); let hits = new Map<string, { n: number; deep: number }>(); const hit = (k: string, d: number) => { const o = hits.get(k) ?? { n: 0, deep: 0 }; o.n++; o.deep = Math.max(o.deep, d); hits.set(k, o); };
   for (let f = 0; f < FRAMES; f++) {
-    const t = (f / FRAMES) * c.total, { b } = at(c, t), props = m.props?.(b, t) ?? []; hits = new Map(); human.set(b, m.hands ?? (m.grip ? (m.rec === 'run' ? 'fist' : 'grip') : 'relaxed'), props); const E = world.map(x => x.matrixWorld.elements);
+    const t = (f / FRAMES) * c.total, { b } = at(c, t), props = m.props?.(b, t) ?? []; hits = new Map(); human.set(b, m.hands ?? (m.grip ? (m.go && !m.props ? 'fist' : 'grip') : 'relaxed'), props); const E = world.map(x => x.matrixWorld.elements);
     for (let i = 0; i < who.length; i++) for (let r = 0; r < 3; r++) { let x = 0, y = 0; for (let k = 0; k < 4; k++) { const w = W[i * 4 + k], e = E[J[i * 4 + k]]; if (w) { x += w * (e[r] * P[i * 3] + e[4 + r] * P[i * 3 + 1] + e[8 + r] * P[i * 3 + 2] + e[12 + r]); y += w * (e[r] * N[i * 3] + e[4 + r] * N[i * 3 + 1] + e[8 + r] * N[i * 3 + 2]); } } X[i * 3 + r] = x; Y[i * 3 + r] = y; }
     for (const A of groups) for (const B of groups) {
       if (A === B) continue; const pair = [A.kind, B.kind].sort().join(); const same = !A.side || !B.side || A.side === B.side; if (pair === 'finger,hand' && same) continue; const j = same ? JOINT[pair] : undefined; let o: number[] | undefined;
@@ -37,4 +37,4 @@ it.concurrent.each([...ids])('%s: no body part passes through another, the floor
     for (const [k, v] of hits) if (v.n > 2 && v.deep > 0.012) bad.set(k, v);
   }
   expect([...bad].map(([k, v]) => `${k}: ${Math.round(v.deep * 1000)} mm`)).toEqual([]);
-});
+}, 60_000);

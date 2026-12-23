@@ -1,5 +1,7 @@
 /** The whole training year: what to do on each day from Monday 28 December 2026 to the race on Saturday 18 December 2027. */
-export interface Item { name: string; amount: string; /** exercise id, for its animation and written guide */ id?: string; /** animation only */ motion?: string }
+import { holdBeats, restOnly, runWalkBeats, steady, type Beat } from './timer';
+
+export interface Item { name: string; amount: string; /** heading it belongs under */ group?: string; /** countdown for this step, or for the rest after a set */ timer?: Beat[]; /** exercise id, for its animation and written guide */ id?: string; /** animation only */ motion?: string }
 export interface Day {
   week: number; easier: boolean; kind: 'run' | 'long' | 'lift' | 'rest' | 'race';
   /** two short lines for the calendar */ short: [string, string]; title: string; intro: string; items: Item[]; note?: string; then?: { title: string; items: Item[] };
@@ -30,14 +32,23 @@ const B: typeof A = [['reverse-lunge', 'Reverse lunge', 'main', true], ['glute-b
 const light = (w: number) => w < 5 || w > 32 || EASIER.has(w);
 const lifts = (w: number, list: typeof A): Item[] => list.map(([id, name, dose, side]) => {
   const sets = light(w) ? 2 : 3; const much = dose === 'main' ? String(w < 13 ? 10 : 8) : dose === 'sec' ? `${w < 5 ? 20 : w < 13 ? 30 : 40} sec` : String(dose);
-  return { id, name, amount: `${sets} × ${much}${side ? ' each side' : ''}` };
+  const timer = dose === 'sec' ? holdBeats(parseInt(much), sets, side, id === 'farmers-carry' ? 'Walk' : 'Hold') : restOnly();
+  return { id, name, timer, amount: `${sets} × ${much}${side ? ' each side' : ''}` };
 });
-const STRETCH = { title: 'Stretch', items: [['calf-stretch', 'Calf stretch'], ['quad-stretch', 'Quad stretch'], ['hip-flexor-stretch', 'Hip flexor stretch']].map(([id, name]) => ({ id, name, amount: '30 sec each side' })) };
-const around = (run: Item): Item[] => [{ name: 'Walk briskly to warm up', amount: '5 min', motion: 'w-walkrun' }, run, { name: 'Walk slowly to cool down', amount: '5 min', motion: 'w-walkrun' }];
+const STRETCH = { title: 'Stretch', items: [['calf-stretch', 'Calf stretch'], ['quad-stretch', 'Quad stretch'], ['hip-flexor-stretch', 'Hip flexor stretch']].map(([id, name]) => ({ id, name, amount: '30 sec each side', timer: holdBeats(30, 1, true) })) };
+/** Before every run: get warm first, then loosen the hips and wake up the legs. About 9 minutes. */
+const WARM_UP: Item[] = [
+  { name: 'Walk briskly', amount: '5 min', motion: 'w-walkrun', timer: steady('Walk', 5, 'easy') },
+  { id: 'leg-swing-front', name: 'Leg swings, front to back', amount: '10 each leg' },
+  { id: 'leg-swing-side', name: 'Leg swings, side to side', amount: '10 each leg' },
+  { id: 'a-march', name: 'March with high knees', amount: '30 sec', timer: holdBeats(30, 1, false, 'March') },
+  { id: 'butt-kicks', name: 'Jog with heel flicks', amount: '30 sec', timer: holdBeats(30, 1, false, 'Jog') },
+].map(x => ({ ...x, group: 'Warm-up' }));
+const around = (run: Item): Item[] => [...WARM_UP, { ...run, group: 'Run' }, { name: 'Walk slowly', amount: '5 min', motion: 'w-walkrun', group: 'Cool-down', timer: steady('Walk', 5, 'easy') }];
 const time = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 
 type Part = Omit<Day, 'week' | 'easier'>;
-const runWalk = (run: number, walk: number, times: number, sat: boolean): Part => ({ kind: sat ? 'long' : 'run', short: ['Run', `${(run + walk) * times} min`], title: `Run ${run} min, walk ${walk} min`, intro: `Repeat ${times} times, ${(run + walk) * times + 10} minutes in total`, items: around({ name: `Run ${run} min, then walk ${walk} min`, amount: `× ${times}`, motion: 'w-easy' }), note: 'Run slowly enough to talk. If it feels too fast, it is.', then: STRETCH });
+const runWalk = (run: number, walk: number, times: number, sat: boolean): Part => ({ kind: sat ? 'long' : 'run', short: ['Run', `${(run + walk) * times} min`], title: `Run ${run} min, walk ${walk} min`, intro: `${times} times, about ${Math.ceil(((run + walk) * times + 14) / 5) * 5} min with warm-up and cool-down`, items: around({ name: `Run ${run} min, then walk ${walk} min`, amount: `× ${times}`, motion: 'w-easy', timer: runWalkBeats(run, walk, times) }), note: 'Run slowly enough to talk. If it feels too fast, it is.', then: STRETCH });
 const runKm = (km: number, sat: boolean): Part => ({ kind: sat ? 'long' : 'run', short: [sat ? 'Long' : 'Run', `${km} km`], title: `${sat ? 'Long' : 'Easy'} run, ${km} km`, intro: `About ${time(Math.round((km * 8) / 5) * 5)}, slower is fine`, items: around({ name: 'Run at a pace where you can talk', amount: `${km} km`, motion: sat ? 'w-long' : 'w-easy' }),
   note: 'Walk for a minute whenever you need to.' + (sat && km >= 14 ? ' Carry water, and eat something small every 30 to 40 minutes, such as a gel or dates.' : '') + (sat && km >= 26 ? ' Stop at 3 h 30 min even if you haven’t covered the full distance.' : ''), then: STRETCH });
 const lift = (w: number, b: boolean): Part => ({ kind: 'lift', short: [`Lift ${b ? 'B' : 'A'}`, ''], title: `Strength ${b ? 'B' : 'A'}`, intro: `Dumbbells, about ${light(w) ? 25 : 35} minutes`, items: lifts(w, b ? B : A), note: 'Pick a weight that makes the last two repeats hard but still tidy. Rest about a minute between sets.' });
@@ -46,14 +57,14 @@ const rest = (intro = 'Nothing to do. A gentle 20 minute walk is fine if you fee
 function raceWeek(d: number): Part {
   if (d === 0) return rest('Race week. Rest and sleep well.'); if (d === 1) return runKm(4, false); if (d === 2) return rest(); if (d === 3) return runKm(3, false);
   if (d === 4) return rest('The race is tomorrow. Lay out your kit, eat what you normally eat and go to bed early.');
-  return { kind: 'race', short: ['Race', '42.2 km'], title: 'Marathon, 42.2 km', intro: 'Start slower than feels right. Walk through the water stations.', items: [{ name: 'First 10 km', amount: 'Hold back', motion: 'w-long' }, { name: '10 to 30 km', amount: 'Steady, eat and drink', motion: 'w-long' }, { name: '30 km to the finish', amount: 'Run, walk, keep moving', motion: 'w-walkrun' }], note: 'Wear and eat only what you have already used in training.' };
+  return { kind: 'race', short: ['Race', '42.2 km'], title: 'Marathon, 42.2 km', intro: 'Start slower than feels right. Walk through the water stations.', items: [...WARM_UP.slice(0, 3), ...[{ name: 'First 10 km', amount: 'Hold back', motion: 'w-long' }, { name: '10 to 30 km', amount: 'Steady, eat and drink', motion: 'w-long' }, { name: '30 km to the finish', amount: 'Run, walk, keep moving', motion: 'w-walkrun' }].map(x => ({ ...x, group: 'Race' }))], note: 'Wear and eat only what you have already used in training.' };
 }
 function pick(w: number, d: number): Part {
   if (w === WEEKS) return raceWeek(d); if (d === 0) return lift(w, false);
   if (d === 4) return rest(w > 12 ? 'Nothing to do. The long run is tomorrow, so eat well and sleep early.' : undefined);
   if (d === 6) return rest('Yesterday was the longest run of the week. Let your legs recover.');
   if (w < 33 && d === 2) return lift(w, true);
-  if (w === 12 && d === 5) return { kind: 'long', short: ['Run', '30 min'], title: 'Run 30 min without stopping', intro: 'The goal of the first 12 weeks', items: around({ name: 'Run slowly, no walking', amount: '30 min', motion: 'w-easy' }), note: 'If you need to walk, walk. Try again next week.', then: STRETCH };
+  if (w === 12 && d === 5) return { kind: 'long', short: ['Run', '30 min'], title: 'Run 30 min without stopping', intro: 'The goal of the first 12 weeks', items: around({ name: 'Run slowly, no walking', amount: '30 min', motion: 'w-easy', timer: steady('Run', 30, 'go') }), note: 'If you need to walk, walk. Try again next week.', then: STRETCH };
   if (w < 13) { const [r, k, week, sat] = RUN_WALK[w - 1]; return runWalk(r, k, d === 5 ? sat : week, d === 5); }
   if (w < 33) { const [tue, thu, sat] = THREE_RUNS[w - 13]; return runKm(d === 1 ? tue : d === 3 ? thu : sat, d === 5); }
   const [tue, wed, thu, sat] = FOUR_RUNS[w - 33]; const run = runKm(d === 1 ? tue : d === 2 ? wed : d === 3 ? thu : sat, d === 5);

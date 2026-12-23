@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { Hand } from '../src/figure/hands';
 import { at, clip } from '../src/figure/play';
-import { FORE, len, SHIN, sole, solve, sub, THIGH, UPPER, type Body } from '../src/figure/rig';
+import { add, FORE, len, mix, SHIN, sole, solve, sub, THIGH, UPPER, type Body, type V } from '../src/figure/rig';
 
 const limbs = (b: Body) => ({ L: b.L, R: b.R, l: b.l, r: b.r });
 describe('demonstration figure', () => {
@@ -39,5 +39,24 @@ describe('demonstration figure', () => {
   });
   it('never turns a foot the wrong way round on its leg', () => {
     const bad = new Set<string>(); for (const [id, m] of Object.entries(MOTIONS)) { const c = clip(m); for (let i = 0; i < 12; i++) { const { b } = at(c, (i / 12) * c.total); for (const l of [b.L, b.R]) { const s = sub(l.b, l.m), n = [l.side[1] * l.d[2] - l.side[2] * l.d[1], l.side[2] * l.d[0] - l.side[0] * l.d[2], l.side[0] * l.d[1] - l.side[1] * l.d[0]]; if ((s[0] * n[0] + s[1] * n[1] + s[2] * n[2]) / len(s) > 0.35) bad.add(id); } } } expect([...bad]).toEqual([]);
+  });
+});
+
+/** Where the body's weight is, from the usual share of each part, with whatever is held in the hands. */
+function weight(b: Body, held = 0): V {
+  const parts: [V, number][] = [[add(b.neck, b.head.u, 0.12), 0.081], [mix(b.hip, b.neck, 0.52), 0.43]]; for (const s of [b.L, b.R]) parts.push([mix(s.a, s.m, 0.42), 0.142], [mix(s.m, s.b, 0.44), 0.043], [add(s.b, s.d, 0.05), 0.014]); for (const s of [b.l, b.r]) parts.push([mix(s.a, s.m, 0.5), 0.027], [mix(s.m, s.b, 0.45), 0.016], [add(s.b, s.d, 0.06), 0.006 + held / 2]);
+  const all = parts.reduce((n, p) => n + p[1], 0); return [0, 1, 2].map(k => parts.reduce((n, p) => n + p[0][k] * p[1], 0) / all) as V;
+}
+describe('balance', () => {
+  it('keeps the weight over the feet that are on the floor', () => {
+    const bad: string[] = [];
+    for (const [id, held] of Object.entries({ 'goblet-squat': 0.14, rdl: 0.2, 'calf-raise': 0, 'quad-stretch': 0, 'leg-swing-front': 0, 'leg-swing-side': 0, 'a-march': 0 })) {
+      const c = clip(MOTIONS[id]); for (let i = 0; i < 20; i++) { const { b } = at(c, (i / 20) * c.total), w = weight(b, held), down = [b.L, b.R].filter(s => sole(s) < 0.03); const x = down.map(s => s.b[0]), z = down.map(s => s.b[2]); const room = id === 'leg-swing-side' ? 0.13 : id === 'a-march' ? 0.09 : 0.06; // both hands on the wall; stepping from foot to foot
+        if (w[0] < Math.min(...x) - 0.05 || w[0] > Math.max(...x) + 0.13 || w[2] < Math.min(...z) - room || w[2] > Math.max(...z) + room) bad.push(`${id} at ${i * 5}%: ${w.map(v => v.toFixed(2))}`); }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('never slides a standing foot', () => {
+    const bad: string[] = []; for (const id of ['goblet-squat', 'rdl', 'leg-swing-front', 'leg-swing-side', 'calf-stretch', 'quad-stretch']) { const c = clip(MOTIONS[id]), a = at(c, 0).b.L.b; for (let i = 1; i < 20; i++) if (len(sub(at(c, (i / 20) * c.total).b.L.b, a)) > 0.004) bad.push(id); } expect(bad).toEqual([]);
   });
 });
