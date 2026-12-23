@@ -92,6 +92,9 @@ const left = DAYS - 1 - now, short = (i: number) => say(dateOf(i), { day: 'numer
 $('left').textContent = left > 1 ? `${left} days to go` : left === 1 ? 'The race is tomorrow' : left === 0 ? 'Race day' : 'You made it'; if (now < 0) $('race').textContent += ' Training starts Monday 28 December.';
 $('parts').innerHTML = PARTS.map(p => `<li${now >= 0 && week >= p.from && week <= p.to ? ' aria-current="step"' : ''}><h3>${p.name}</h3><span>${short((p.from - 1) * 7)} to ${short(Math.min(p.to * 7, DAYS) - 1)}</span><p>${p.about}</p></li>`).join('');
 
+// ---- No pinch zoom. Safari ignores the page setting for it, so stop the gesture itself.
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+
 // ---- Tabs
 const TABS = ['today', 'calendar', 'plan', 'help'];
 function tab() { const id = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today'; for (const x of TABS) { $(x).hidden = x !== id; const a = document.querySelector(`[data-tab="${x}"]`)!; if (x === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } scrollTo(0, 0); }
