@@ -3,7 +3,7 @@
 import { BufferGeometry, Bone, Color, Group, Matrix4, MeshPhysicalMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3, type Mesh, type Object3D } from 'three';
 import { Hand, type Grasp, type Shape } from './hands';
 import type { Prim } from './props';
-import { mix, type Body, type Frame, type Solved, type V } from './rig';
+import { mix, sole, type Body, type Frame, type Solved, type V } from './rig';
 import { smooth } from './smooth';
 
 type Side = 'L' | 'R';
@@ -37,7 +37,7 @@ export class Human {
     const J = this.j, mid = (k: string) => v(J.L[k]).add(v(J.R[k])).multiplyScalar(0.5); this.hipMid = mid('hip'); this.shoulderMid = mid('shoulder'); this.ankle = J.R.ankle[1]; const Z = new Vector3(0, 0, 1);
     const each = <T>(f: (j: Record<string, V>) => T): Record<Side, T> => ({ L: f(J.L), R: f(J.R) });
     this.legs = each(j => { const h = v(j.hip), k = v(j.knee), a = v(j.ankle); const thigh = dir(h, k), shin = dir(k, a); return { thigh, shin, hingeT: square(Z, thigh), hingeS: square(Z, shin), l1: h.distanceTo(k), l2: k.distanceTo(a) }; });
-    this.hand = each(j => new Hand(j));
+    const right = new Hand(J.R); this.hand = { R: right, L: new Hand(J.L, right) };
     this.arms = each(j => { const s = v(j.shoulder), e = v(j.elbow), w = v(j.wrist); const up = dir(s, e), fore = dir(e, w), ax = dir(s, w); const pole = square(dir(s, e), ax); const hinge = new Vector3().crossVectors(ax, pole).normalize(); return { up, fore, hinge: square(hinge, up), l1: s.distanceTo(e), l2: e.distanceTo(w) }; });
   }
   /** Puts a bone so that its rest joint sits at `at`, turned by `q`. */
@@ -60,10 +60,12 @@ export class Human {
   }
   private leg(s: Side, l: Solved, pel: { q: Quaternion; to: (p: Vector3) => Vector3 }) {
     const J = this.j[s], r = this.legs[s]; const hip = pel.to(v(J.hip)); const d = v(l.d), up = new Vector3().crossVectors(v(l.side), d).normalize(); if (up.lengthSq() < 0.5) up.set(0, 1, 0);
-    const target = v(l.b).addScaledVector(up, this.ankle - 0.08); const k = this.bend(hip, target, v(l.side), r.l1, r.l2); const thigh = dir(hip, k.mid), shin = dir(k.mid, k.end);
+    const target = v(l.b).addScaledVector(up, this.ankle - 0.08); const qf = turn(new Vector3(1, 0, 0), new Vector3(0, 1, 0), d, up);
+    // The model's foot is a little longer than the skeleton's: near the ground, its own heel and ball are what touch.
+    const low = sole(l); if (low < 0.08) { const under = (p: Vector3) => target.y + p.sub(v(J.ankle)).applyQuaternion(qf).y; const mine = Math.min(under(new Vector3(J.ankle[0] - 0.05, 0.004, J.ankle[2])), under(v(J.toe)) - 0.024); const near = 1 - clamp(low / 0.08); target.y += (low - mine) * near * near * (3 - 2 * near); } const k = this.bend(hip, target, v(l.side), r.l1, r.l2); const thigh = dir(hip, k.mid), shin = dir(k.mid, k.end);
     const full = turn(r.thigh, r.hingeT, thigh, k.hinge); const swing = new Quaternion().setFromUnitVectors(r.thigh.clone().applyQuaternion(pel.q), thigh).multiply(pel.q); if (swing.dot(full) < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
     const a = this.put('upperleg01.' + s, swing.slerp(full, 0.55), v(J.hip), hip); this.put('upperleg02.' + s, full, v(J.thigh2), a.to(v(J.thigh2)));
-    const qs = turn(r.shin, r.hingeS, shin, k.hinge); const c = this.put('lowerleg01.' + s, qs, v(J.knee), k.mid); const qf = turn(new Vector3(1, 0, 0), new Vector3(0, 1, 0), d, up);
+    const qs = turn(r.shin, r.hingeS, shin, k.hinge); const c = this.put('lowerleg01.' + s, qs, v(J.knee), k.mid);
     this.put('lowerleg02.' + s, qs, v(J.shin2), c.to(v(J.shin2))); const f = this.put('foot.' + s, qf, v(J.ankle), k.end); const t = v(l.t); const tu = new Vector3().crossVectors(v(l.side), t).normalize(); this.put('toes.' + s, turn(new Vector3(1, 0, 0), new Vector3(0, 1, 0), t, tu.lengthSq() < 0.5 ? up : tu), v(J.toe), f.to(v(J.toe)));
   }
   private arm(s: Side, l: Solved, b: Body, chest: { q: Quaternion; to: (p: Vector3) => Vector3 }, hands: Hands, props: Prim[]) {
@@ -74,9 +76,9 @@ export class Human {
     // Hands. What is held decides where the wrist goes: the handle lies across the palm, at the base of the fingers.
     const H = this.hand[s], d = v(l.d); let wrist = v(l.b), qh: Quaternion | undefined, shape = H.shape(hands === 'grip' || hands === 'cup' || hands === 'hips' ? 'relaxed' : hands); const jw = v(J.wrist);
     const rods = props.filter((p): p is Extract<Prim, { k: 'rod' }> => p.k === 'rod'); const place = (g: Grasp, axis: Vector3, palm: Vector3, at: Vector3) => { shape = g; qh = turn(g.axis, H.palm, axis, palm); wrist = at.clone().sub(g.at.clone().sub(jw).applyQuaternion(qh)); };
-    if (hands === 'cup') { const head = rods.filter(p => p.r > 0.04).sort((p, q) => v(q.a).add(v(q.b)).dot(u) - v(p.a).add(v(p.b)).dot(u))[0]; if (head) { const mid = v(head.a).add(v(head.b)).multiplyScalar(0.5), ax = dir(v(head.a), v(head.b)); if (ax.dot(u) < 0) ax.negate(); const palm = square(v(ch.r).multiplyScalar(-sg * 0.9).addScaledVector(f, 0.42), ax); place(H.shape('cup', head.r), ax, palm, mid.addScaledVector(ax, -0.03)); } }
-    else if (hands === 'hips') { const p = b.pel; const R = 0.135; const palm = square(v(p.r).multiplyScalar(-sg).addScaledVector(v(p.f), 0.12), v(p.u)); place(H.shape('hips', R), v(p.u), palm, v(b.hip).addScaledVector(v(p.u), 0.135).addScaledVector(palm, R - 0.158)); }
-    else if (hands === 'grip') { const g = wrist.clone().addScaledVector(d, 0.06); const legs = [b.L, b.R].map(q => ({ a: mix(q.b, q.m, 0.1), b: q.m, r: 0.036 })); const bar = rods.find(p => p.r < 0.03 && near(g, v(p.a), v(p.b)).distanceTo(g) < 0.05) ?? legs.find(p => near(g, v(p.a), v(p.b)).distanceTo(g) < 0.25); if (bar) { const ax = dir(v(bar.a), v(bar.b)), fd = dir(v(l.m), v(l.b)); const palm = square(new Vector3().crossVectors(ax, d), ax); const like = v(l.side).multiplyScalar(sg).sub(new Vector3().crossVectors(v(ch.r), fd).multiplyScalar(0.6)); if (palm.dot(like) < 0) palm.negate(); const G = H.shape('grip', bar.r); if (H.hand.clone().applyQuaternion(turn(G.axis, H.palm, ax, palm)).dot(d) < 0) ax.negate(); place(G, ax, palm, near(g, v(bar.a), v(bar.b))); } }
+    if (hands === 'cup') { const head = rods.filter(p => p.r > 0.04).sort((p, q) => v(q.a).add(v(q.b)).dot(u) - v(p.a).add(v(p.b)).dot(u))[0]; if (head) { const mid = v(head.a).add(v(head.b)).multiplyScalar(0.5), ax = dir(v(head.a), v(head.b)); if (ax.dot(u) < 0) ax.negate(); const palm = square(v(ch.r).multiplyScalar(-sg).addScaledVector(f, -0.05), ax); place(H.shape('cup', head.r), ax, palm, mid.addScaledVector(ax, -0.03)); } }
+    else if (hands === 'hips' && v(l.b).distanceTo(v(b.hip)) < 0.32) { const p = b.pel; const R = 0.15; const palm = square(v(p.r).multiplyScalar(-sg).addScaledVector(v(p.f), 0.12), v(p.u)); place(H.shape('hips', R), v(p.u), palm, v(b.hip).addScaledVector(v(p.u), 0.135).addScaledVector(palm, R - 0.174)); }
+    else if (hands === 'grip') { const g = wrist.clone().addScaledVector(d, 0.06); const legs = [b.L, b.R].map(q => ({ a: mix(q.b, q.m, 0.24), b: q.m, r: 0.046 })); const bar = rods.find(p => p.r < 0.03 && near(g, v(p.a), v(p.b)).distanceTo(g) < 0.05) ?? legs.find(p => near(g, v(p.a), v(p.b)).distanceTo(g) < 0.25); if (bar) { const ax = dir(v(bar.a), v(bar.b)), fd = dir(v(l.m), v(l.b)); const palm = square(new Vector3().crossVectors(ax, d), ax); const like = v(l.side).multiplyScalar(sg).sub(new Vector3().crossVectors(v(ch.r), fd).multiplyScalar(0.6)); if (palm.dot(like) < 0) palm.negate(); const G = H.shape('grip', bar.r); if (H.hand.clone().applyQuaternion(turn(G.axis, H.palm, ax, palm)).dot(d) < 0) ax.negate(); place(G, ax, palm, near(g, v(bar.a), v(bar.b))); } }
     const k = this.bend(sh, wrist, v(l.side), r.l1, r.l2); const up = dir(sh, k.mid), fore = dir(k.mid, k.end);
     const full = turn(r.up, r.hinge, up, k.hinge); const base = part(1); const swing = new Quaternion().setFromUnitVectors(r.up.clone().applyQuaternion(base), up).multiply(base); if (swing.dot(full) < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
     const a = this.put('upperarm01.' + s, swing.slerp(full, 0.45), v(J.shoulder), sh); this.put('upperarm02.' + s, full, v(J.arm2), a.to(v(J.arm2)));
