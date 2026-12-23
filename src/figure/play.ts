@@ -6,6 +6,7 @@ import { recorded, stride, type Gait } from './recorded';
 export interface Motion {
   keys: Pose[];
   /** a recorded walk or run in place of key poses, with the seconds one stride takes, and arms hanging down to carry something */ rec?: Gait; time?: number; carry?: boolean;
+  /** hands cupped round the top of a dumbbell, or resting on the hips */ hands?: 'cup' | 'hips';
   /** seconds to reach the next key, and seconds held on arriving there */ move?: number | number[]; hold?: number | number[];
   /** steady movement through every key, for running and circles */ flow?: boolean;
   /** distance covered in one loop; the view follows */ go?: V;

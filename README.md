@@ -4,7 +4,7 @@ A beginner's plan for a marathon on Saturday 18 December 2027, in four tabs: Tod
 
 - `src/plan.ts`: every day of the 51 weeks. Change distances here.
 - `src/data`: the exercises, their written steps and their movements.
-- `src/figure`: moves and draws the figure, with three.js.
+- `src/figure`: moves and draws the figure, with three.js. `hands.ts` closes the fingers round whatever is held.
 - `src/assets`: the figure (`runner.glb`) and the recorded running and walking strides (`gait.json`).
 - `src/main.ts`, `src/style.css`: the page.
 

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MOBILITY } from '../src/data/mobility';
 import { STRENGTH } from '../src/data/strength';
 import { MOTIONS } from '../src/data/motions';
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { Hand } from '../src/figure/hands';
 import { at, clip } from '../src/figure/play';
 import { FORE, len, SHIN, sole, solve, sub, THIGH, UPPER, type Body } from '../src/figure/rig';
 
@@ -25,5 +28,16 @@ describe('demonstration figure', () => {
       expect(still / n, id).toBeGreaterThan(id === 'w-easy' ? 0.15 : 0.4); expect(go).toBeGreaterThan(1);
       expect(len(sub(pose(0).b.R.b, pose(0.99999).b.R.b)), id).toBeLessThan(0.005);
     }
+  });
+  it('closes every finger round a handle without going through it', () => {
+    const b = readFileSync('src/assets/runner.glb'), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).extras.joints; const v = (a: number[]) => new Vector3(...(a as [number, number, number]));
+    for (const s of ['L', 'R']) for (const [shape, r] of [['grip', 0.014], ['fist', 0.014], ['cup', 0.052]] as const) {
+      const g = new Hand(j[s]).shape(shape, r);
+      for (let f = 1; f <= 5; f++) { let p = v(j[s][`f${f}1`]), near = Infinity; for (let i = 0; i < 3; i++) { const a = v(j[s][`f${f}${i + 1}`]), e = v(j[s][`f${f}${i < 2 ? i + 2 : 'e'}`]); const q = p.clone().add(e.sub(a).applyQuaternion(g.turns[(f - 1) * 3 + i])); for (let k = 1; k <= 6; k++) { const d = p.clone().lerp(q, k / 6).sub(g.at); near = Math.min(near, d.addScaledVector(g.axis, -d.dot(g.axis)).length()); } p = q; }
+        expect(near - r, `${s} ${shape} finger ${f}`).toBeGreaterThan(0.002); expect(near - r, `${s} ${shape} finger ${f}`).toBeLessThan(f === 1 ? 0.035 : 0.016); }
+    }
+  });
+  it('never turns a foot the wrong way round on its leg', () => {
+    const bad = new Set<string>(); for (const [id, m] of Object.entries(MOTIONS)) { const c = clip(m); for (let i = 0; i < 12; i++) { const { b } = at(c, (i / 12) * c.total); for (const l of [b.L, b.R]) { const s = sub(l.b, l.m), n = [l.side[1] * l.d[2] - l.side[2] * l.d[1], l.side[2] * l.d[0] - l.side[0] * l.d[2], l.side[0] * l.d[1] - l.side[1] * l.d[0]]; if ((s[0] * n[0] + s[1] * n[1] + s[2] * n[2]) / len(s) > 0.35) bad.add(id); } } } expect([...bad]).toEqual([]);
   });
 });

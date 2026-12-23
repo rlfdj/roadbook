@@ -4,7 +4,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true, "noUnusedLocals": true, "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true, "isolatedModules": true, "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"]
   },
   "include": ["src", "tests"]
 }
