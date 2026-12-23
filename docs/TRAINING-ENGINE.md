@@ -1,6 +1,6 @@
 # Training engine
 
-The plan, the coach and the daily check-in are ordinary rules in `src/engine/`. They have no randomness and no outside service: the same answers always give the same plan. The names below match the `RULE` comments in `plan.ts`.
+The plan and the coach are ordinary rules in `src/engine/`. They have no randomness and no outside service: the same answers always give the same plan. The names below match the `RULE` comments in `plan.ts`.
 
 Two kinds of rule are mixed here, and the difference matters. **Evidence** means a study or consensus statement supports it. **Practice** means it is common coaching practice with a number chosen for this app. Individual numbers, such as 76% volume in a recovery week, are always practice.
 
@@ -61,7 +61,7 @@ Peak weekly distance for a marathon is 48, 54 and 68 km by level, less if your a
 - Hills are replaced if you reported a sensitive Achilles or train only indoors.
 - Most running stays easy. In recreational runners an easy-dominant mix did at least as well as a harder one [munoz]. *Evidence, small study.*
 
-A 5 km (or 3 km) check-in falls in a recovery week roughly every 9 to 12 weeks and updates your paces.
+A 5 km (or 3 km) test run falls in a recovery week roughly every 9 to 12 weeks and updates your paces.
 
 ## 6. Taper, race and return
 
@@ -96,52 +96,33 @@ Each run gets a warm-up and cool-down that match it. Long static stretches stay 
 
 ## 8. Paces and effort (`paces.ts`)
 
-- Paces come from a recent race or check-in using the Daniels and Gilbert equations [daniels]. Without one, the plan uses effort only and shows no invented pace.
+- Paces come from a recent race or test run using the Daniels and Gilbert equations [daniels]. Without one, the plan uses effort only and shows no invented pace.
 - Race predictions use Riegel's formula. Marathon predictions are given as a range and lean slower, because recreational runners usually finish behind the classic formula [vickers].
 - Heart-rate zones use your measured maximum, or 208 − 0.7 × age [tanaka], marked as an estimate that can be off by 10 beats or more.
 
-## 9. Daily check-in (`readiness.ts`)
+## 9. Coach rules (`coach.ts`)
 
-Safety rules run first, in this order. The score is used only if none applies.
-
-1. Any red-flag symptom (chest pain, fainting, unusual breathlessness and others): do not train, get medical advice.
-2. Fever or chest symptoms: rest.
-3. Pain of 6 or more, or pain that changes how you move: no running.
-4. Pain of 3 to 5: reduce, and no fast running.
-5. Mild illness: light only. Just recovered: reduced.
-6. Score under 35: postpone a hard or long session, otherwise shorten.
-7. Score under 55, or severe soreness: swap fast for easy, or shorten.
-8. Otherwise: go.
-
-The score is a weighted average of sleep (1.5), energy, soreness and fatigue (1.25 each), stress (1) and motivation (0.75). It organises your own answers and is not a medical measure.
-
-## 10. Coach rules (`coach.ts`)
-
-Checked in this order. A red flag hides everything else, and safety findings hide suggestions to train more.
+Checked in this order. Pain findings hide suggestions to train more.
 
 | # | Trigger | Suggestion |
 |---|---|---|
-| 1 | Red-flag symptom in 14 days | Stop, clear 7 days |
-| 2 | Fever or chest symptoms in 3 days | Clear 4 days |
-| 3 | Pain 6+ or changed movement in 4 days; or same area on 3 days in 14 | Clear 5 days; or ease a week to 60% and get it checked |
-| 4 | 7, 14 or 28 days without a run, with 2 or more missed | Restart at 80%, 65% or 50% |
-| 5 | Under half of last week done; or one key run missed | Repeat the week; or carry on, nothing is made up |
-| 6 | Next long run over 10% beyond the 30-day longest | Trim it |
-| 7 | 7-day load over 1.5 times the 3-week average | Easy days. Shown as a rough guide and not an injury prediction |
-| 8 | 3 of the last 5 easy runs rated 6 or more | Slow down, drop faster sessions for a week |
-| 9 | 3 of the last 4 check-ins under 50 | Bring the recovery week forward |
-| 10 | Speed per heartbeat down 6% or up 4% | Look for heat or fatigue; or note the progress |
-| 11 | 3 weeks running over 120% of plan | Reassess instead of adding extra |
-| 12 | Unusually many steps the day before a key run | Start gently |
-| 13 | Race date looks unrealistic | Review the goal |
-| 14 | 12 steady weeks since assessment | Reassess |
-| 15 | Nothing above | Continue as planned |
+| 1 | Pain 6+ or changed movement in 4 days; or same area on 3 days in 14 | Clear 5 days; or ease a week to 60% and get it checked |
+| 2 | 7, 14 or 28 days without a run, with 2 or more missed | Restart at 80%, 65% or 50% |
+| 3 | Under half of last week done; or one key run missed | Repeat the week; or carry on, nothing is made up |
+| 4 | Next long run over 10% beyond the 30-day longest | Trim it |
+| 5 | 7-day load over 1.5 times the 3-week average | Easy days. Shown as a rough guide and not an injury prediction |
+| 6 | 3 of the last 5 easy runs rated 6 or more | Slow down, drop faster sessions for a week |
+| 7 | Speed per heartbeat down 6% or up 4% | Look for heat or fatigue; or note the progress |
+| 8 | 3 weeks running over 120% of plan | Reassess instead of adding extra |
+| 9 | Race date looks unrealistic | Review the goal |
+| 10 | 12 steady weeks since assessment | Reassess |
+| 11 | Nothing above | Continue as planned |
 
 Nothing changes until you accept, and you see the affected sessions first. Load is minutes × effort [foster].
 
 **Rebuilding a plan** changes only today and later. Completed workouts are never altered. The new plan starts from what you really did in recent weeks.
 
-## 11. Heat and air (`heat.ts`)
+## 10. Heat and air (`heat.ts`)
 
 Heat index uses the US National Weather Service equation [nws]. In sun with UV 3 or more, 4 °C is added (the NWS says direct sun can add up to about 8 °C).
 

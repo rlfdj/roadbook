@@ -9,7 +9,7 @@ src/
   figure/   The demonstration figure: skeleton, body shape, timing and WebGL drawing.
   store/    IndexedDB, in-memory state, backup and restore.
   io/       File parsers, Apple Health worker, calendar and GPX export, weather, reminders.
-  track/    GPS filter, guided-session engine, audio cues, step estimate.
+  track/    GPS filter, guided-session engine, audio cues.
   ui/       Router, shared components, charts, map, screens.
   styles/   One stylesheet: design tokens, then components.
   sw.js     Offline support. The build fills in the file list.
@@ -20,7 +20,7 @@ Dependencies run one way: `ui` uses `store`, `track`, `io`; all of them use `eng
 
 ## Data
 
-IndexedDB database `roadbook`, schema version 2 with step-by-step migrations in `store/db.ts`. Stores cover workouts, routes, check-ins, daily figures, pain entries, shoes, races, imports, and a key-value store for profile, plan and settings.
+IndexedDB database `roadbook`, schema version 2 with step-by-step migrations in `store/db.ts`. Stores cover workouts, routes, sleep and heart rate, pain entries, shoes, races, imports, and a key-value store for profile, plan and settings. The `checkins` store is no longer used and stays only so that older backups open.
 
 - State is read into memory at start and every change is written through. If a write fails, the change is rolled back and you are told.
 - Distances are stored in kilometres, times in seconds, weight in kilograms. Units are converted only for display.

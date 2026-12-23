@@ -165,16 +165,6 @@ export interface Activity {
 
 export interface FuelLog { carbsG?: number; fluidMl?: number; sodiumMg?: number; products?: string; stomach?: number; notes?: string }
 
-export interface CheckIn {
-  date: ISODate;
-  sleep: number; energy: number; soreness: number; stress: number; fatigue: number; motivation: number;
-  pain: number; painArea?: Area | 'other'; gait: boolean;
-  illness: 'none' | 'mild' | 'chest-fever' | 'recovering';
-  redFlags: string[];
-  score: number;
-  verdict: Verdict;
-}
-export type Verdict = 'go' | 'modify' | 'postpone' | 'skip' | 'stop';
 
 export interface PainLog { id: string; date: ISODate; area: Area | 'other'; score: number; when: 'during' | 'after' | 'rest' | 'morning'; gait: boolean; notes?: string }
 

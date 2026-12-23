@@ -12,11 +12,11 @@ A personal marathon-training companion that takes one runner from no running, or
 |---|---|
 | Plan | Three starting levels, a 52-week schedule built from your answers, dated races or a projected goal, recovery weeks, taper and post-race recovery |
 | Calendar | Day, week, month and year views. Move, change, skip, repeat a week, pause, mark days as unavailable, export to a calendar app |
-| Coach | 15 written rules that look at pain, illness, missed sessions, load, effort and race date. Each suggestion shows its evidence and the exact changes before you accept |
+| Coach | 11 written rules that look at pain, missed sessions, load, effort and race date. Each suggestion shows its evidence and the exact changes before you accept |
 | Guided workouts | Warm-up, run and cool-down as one session, with timers, spoken cues, lap and split times, and recovery after an interruption |
 | Library | 78 strength, warm-up, mobility, stretching and rolling exercises, each with written technique and a looping figure that shows the movement; 15 running-workout guides |
 | Tracking | Phone GPS, manual entry, and import from Apple Health, GPX, TCX, FIT, CSV and JSON |
-| Daily | Readiness check-in, steps, pain log, journal |
+| Daily | Today’s goal on one screen, pain log, workout notes |
 | Analysis | Distance, time, load, pace, heart rate, records and milestones, calculated only from what you recorded |
 | Race | Pacing and splits, fuelling schedule, taper, packing list, race-morning timeline |
 | Support | Weather and air quality for the UAE and elsewhere, shoes, calculators, fuelling, injury and safety guides |
@@ -59,7 +59,7 @@ GPS, installation and offline use need HTTPS or `localhost`. Opening `dist/index
 ## Good to know before you rely on it
 
 - **GPS runs only while the screen is on and Roadbook is open.** iOS stops web apps in the background. For runs with the phone in a pocket, record on your watch and import.
-- **There is no live link to Apple Watch or Apple Health.** Apple gives web apps no access. You import an export file, or paste daily steps from a Shortcut.
+- **There is no live link to Apple Watch or Apple Health.** Apple gives web apps no access. You import an export file.
 - **Reminders appear only while the app is open.** For alerts when it is closed, export the plan to your calendar.
 - **Your data exists only on this device.** Make a backup every couple of weeks. The app reminds you.
 - **It has not been tested on a physical iPhone or Apple Watch.** See [Testing](docs/TESTING.md) for what was tested and a 20-minute device checklist.

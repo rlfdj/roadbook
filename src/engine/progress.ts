@@ -18,9 +18,9 @@ export function bests(as: Activity[]): Partial<Record<RaceDist, Best>> {
 export function paceBasis(as: Activity[], today: ISODate) {
   const c = as.filter(a => (a.type === 'race' || a.type === 'assessment') && a.km && a.km >= 2.9 && a.sec > 0 && diffDays(a.date, today) <= 120 && !a.distanceEstimated).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!c) return undefined;
-  // Check-ins contain a warm-up; use the hardest contiguous splits when present.
-  if (c.type === 'assessment' && c.splits && c.km! > 4) { const n = c.km! >= 7 ? 5 : 3; let best = Infinity; for (let i = 0; i + n <= c.splits.length; i++) best = Math.min(best, c.splits.slice(i, i + n).reduce((s, x) => s + x.sec, 0)); if (best < Infinity) return { km: n, sec: best, label: `your ${n} km check-in` }; }
-  return { km: c.km!, sec: c.sec, label: c.type === 'race' ? 'your latest race' : 'your latest check-in' };
+  // Test runs contain a warm-up; use the hardest contiguous splits when present.
+  if (c.type === 'assessment' && c.splits && c.km! > 4) { const n = c.km! >= 7 ? 5 : 3; let best = Infinity; for (let i = 0; i + n <= c.splits.length; i++) best = Math.min(best, c.splits.slice(i, i + n).reduce((s, x) => s + x.sec, 0)); if (best < Infinity) return { km: n, sec: best, label: `your ${n} km test run` }; }
+  return { km: c.km!, sec: c.sec, label: c.type === 'race' ? 'your latest race' : 'your latest test run' };
 }
 
 export interface Milestone { id: string; title: string; detail: string; date?: ISODate; group: 'distance' | 'consistency' | 'support' | 'record' }
@@ -40,7 +40,6 @@ export function milestones(as: Activity[], plan: Plan | undefined, today: ISODat
   }
   const nth = (t: string, n: number) => s.filter(a => a.type === t)[n - 1]?.date;
   out.push({ id: 's10', title: 'Ten strength sessions', detail: 'The habit that protects the running.', date: nth('strength', 10), group: 'support' }, { id: 's40', title: 'Forty strength sessions', detail: 'Most of a year of support work.', date: nth('strength', 40), group: 'support' }, { id: 'm10', title: 'Ten mobility routines', detail: 'Warm-ups inside runs are not counted.', date: nth('mobility', 10), group: 'support' });
-  out.push({ id: 'fuel', title: 'Five long runs with fuelling recorded', detail: 'Practice for race day.', date: s.filter(a => a.fuel && (a.fuel.carbsG || a.fuel.fluidMl))[4]?.date, group: 'support' });
   return out;
 }
 export const totals = (as: Activity[]) => { const r = as.filter(a => isRun(a.type)); return { km: r.reduce((a, b) => a + (b.km ?? 0), 0), sec: r.reduce((a, b) => a + b.sec, 0), allSec: as.reduce((a, b) => a + b.sec, 0), runs: r.length, longest: r.reduce<Activity | undefined>((m, a) => ((a.km ?? 0) > (m?.km ?? 0) ? a : m), undefined), strength: as.filter(a => a.type === 'strength').length, mobility: as.filter(a => a.type === 'mobility').length }; };

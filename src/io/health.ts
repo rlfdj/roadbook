@@ -1,24 +1,22 @@
 /**
  * Apple Health export reader. Works on a stream of text, so a multi-gigabyte export.xml never has to fit in memory.
- * Overlap rule: iPhone and Watch both count steps. Counts are placed in 15-minute slots per source and the larger source wins
- * in each slot, which avoids adding the same walk twice.
+ * Everyday steps and walking distance are not read: nothing in the app uses them.
  */
 import { localDate } from '../engine/dates';
 import type { SessionType } from '../engine/types';
 import { attrs } from './xml';
 
 export interface HWorkout { type: SessionType; activity: string; start: number; end: number; tz: number; sec: number; km?: number; avgHr?: number; maxHr?: number; kcal?: number; elev?: number; steps?: number; indoor?: boolean; source: string; watch: boolean; route?: string; dup?: boolean }
-export interface HDay { date: string; steps?: number; km?: number; sleepMin?: number; restHr?: number; hrv?: number; vo2?: number }
+export interface HDay { date: string; sleepMin?: number; restHr?: number; hrv?: number; vo2?: number }
 export interface HResult { workouts: HWorkout[]; days: HDay[]; sources: string[]; records: number; duplicates: number; bad: number; from?: string; to?: string }
 
 const KIND: Record<string, SessionType> = { Running: 'easy', Walking: 'walk', Hiking: 'walk', TraditionalStrengthTraining: 'strength', FunctionalStrengthTraining: 'strength', CoreTraining: 'strength', Yoga: 'mobility', Flexibility: 'mobility', Pilates: 'mobility', MindAndBody: 'mobility', Cooldown: 'mobility', PreparationAndRecovery: 'mobility' };
-const SLOT = 900000;
 /** "2026-05-01 07:12:33 +0400" → instant and offset. Hand-written because Date.parse is slow and inconsistent across browsers. */
 export function hDate(s: string): { t: number; tz: number } | undefined { if (!s || s.length < 25) return undefined; const n = (a: number, b: number) => Number(s.slice(a, b)); const tz = (s[20] === '-' ? -1 : 1) * (n(21, 23) * 60 + n(23, 25)); const t = Date.UTC(n(0, 4), n(5, 7) - 1, n(8, 10), n(11, 13), n(14, 16), n(17, 19)) - tz * 60000; return Number.isNaN(t) ? undefined : { t, tz }; }
-const Q = 'HKQuantityTypeIdentifier'; const WANT: Record<string, string> = { [Q + 'StepCount']: 'steps', [Q + 'DistanceWalkingRunning']: 'dist', [Q + 'HeartRate']: 'hr', [Q + 'RestingHeartRate']: 'rest', [Q + 'HeartRateVariabilitySDNN']: 'hrv', [Q + 'VO2Max']: 'vo2', HKCategoryTypeIdentifierSleepAnalysis: 'sleep' };
+const Q = 'HKQuantityTypeIdentifier'; const WANT: Record<string, string> = { [Q + 'HeartRate']: 'hr', [Q + 'RestingHeartRate']: 'rest', [Q + 'HeartRateVariabilitySDNN']: 'hrv', [Q + 'VO2Max']: 'vo2', HKCategoryTypeIdentifierSleepAnalysis: 'sleep' };
 
 export class HealthParser {
-  private buf = ''; private w?: HWorkout & { hrStat?: boolean }; private workouts: HWorkout[] = []; private slots = { steps: new Map<string, Map<string, number>>(), dist: new Map<string, Map<string, number>>() };
+  private buf = ''; private w?: HWorkout & { hrStat?: boolean }; private workouts: HWorkout[] = [];
   private hr = new Map<number, [number, number, number]>(); private day = new Map<string, HDay & { n?: Record<string, number> }>(); private sleep = new Map<string, Map<string, [number, number][]>>(); private src = new Set<string>(); private inRoute = false; records = 0; bad = 0;
   constructor(private since = 0) {}
   feed(chunk: string) {
@@ -31,7 +29,6 @@ export class HealthParser {
     if (kind === 'sleep') { if (!/Asleep/.test(a.value)) return; const d = localDate(en.t, en.tz); const m = this.sleep.get(d) ?? this.sleep.set(d, new Map()).get(d)!; (m.get(src) ?? m.set(src, []).get(src)!).push([st.t, en.t]); return; }
     if (!Number.isFinite(v)) { this.bad++; return; }
     if (kind === 'hr') { const k = Math.floor(st.t / 60000); const x = this.hr.get(k); if (x) { x[0] += v; x[1]++; if (v > x[2]) x[2] = v; } else this.hr.set(k, [v, 1, v]); return; }
-    if (kind === 'steps' || kind === 'dist') { if (v < 0) return; const val = kind === 'dist' ? v * (a.unit === 'mi' ? 1.609344 : a.unit === 'm' ? 0.001 : 1) : v; const map = this.slots[kind]; const m = map.get(src) ?? map.set(src, new Map()).get(src)!; const off = st.tz * 60000; const t0 = st.t + off, t1 = Math.max(en.t + off, t0 + 1); const span = t1 - t0; for (let q = Math.floor(t0 / SLOT); q * SLOT < t1; q++) { const ov = Math.min(t1, (q + 1) * SLOT) - Math.max(t0, q * SLOT); const key = String(q); m.set(key, (m.get(key) ?? 0) + (val * ov) / span); } return; }
     const d = localDate(st.t, st.tz); const r = this.day.get(d) ?? this.day.set(d, { date: d, n: {} }).get(d)!; const f = kind === 'rest' ? 'restHr' : (kind as 'hrv' | 'vo2'); const n = (r.n![f] = (r.n![f] ?? 0) + 1); r[f] = ((r[f] ?? 0) * (n - 1) + v) / n;
   }
   private tag(t: string) {
@@ -47,7 +44,6 @@ export class HealthParser {
     for (const w of this.workouts) if (!w.avgHr) { let s = 0, n = 0, m = 0; for (let k = Math.floor(w.start / 60000); k <= w.end / 60000; k++) { const x = this.hr.get(k); if (x) { s += x[0]; n += x[1]; m = Math.max(m, x[2]); } } if (n >= 3) { w.avgHr = Math.round(s / n); w.maxHr = Math.round(m); } }
     let duplicates = 0; const W = this.workouts.sort((a, b) => a.start - b.start); for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length && W[j].start < W[i].end; j++) { if (W[i].dup || W[j].dup) continue; if (overlap(W[i], W[j]) >= 0.5 && same(W[i], W[j])) { (rank(W[i]) >= rank(W[j]) ? W[j] : W[i]).dup = true; duplicates++; } }
     const get = (d: string) => this.day.get(d) ?? this.day.set(d, { date: d }).get(d)!;
-    for (const k of ['steps', 'dist'] as const) { const best = new Map<string, number>(); for (const m of this.slots[k].values()) for (const [q, v] of m) if (v > (best.get(q) ?? 0)) best.set(q, v); const per = new Map<string, number>(); for (const [q, v] of best) { const d = new Date(Number(q) * SLOT).toISOString().slice(0, 10); per.set(d, (per.get(d) ?? 0) + v); } for (const [d, v] of per) { if (k === 'steps') get(d).steps = Math.round(v); else get(d).km = Math.round(v * 100) / 100; } }
     for (const [d, m] of this.sleep) { let best = 0; for (const iv of m.values()) { iv.sort((a, b) => a[0] - b[0]); let t = 0, end = 0; for (const [a, b] of iv) { const s = Math.max(a, end); if (b > s) { t += b - s; end = b; } } best = Math.max(best, t); } if (best) get(d).sleepMin = Math.round(best / 60000); }
     const days = [...this.day.values()].map(({ n: _n, ...x }: any) => { for (const f of ['restHr', 'hrv', 'vo2'] as const) if (x[f]) x[f] = Math.round(x[f] * (f === 'vo2' ? 10 : 1)) / (f === 'vo2' ? 10 : 1); return x as HDay; }).sort((a, b) => a.date.localeCompare(b.date));
     return { workouts: W.filter(w => !w.dup), days, sources: [...this.src], records: this.records, duplicates, bad: this.bad, from: days[0]?.date, to: days[days.length - 1]?.date };

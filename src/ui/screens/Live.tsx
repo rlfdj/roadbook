@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'preact/hooks';
-import { deviceTz, localDate, today } from '../../engine/dates';
+import { deviceTz, localDate } from '../../engine/dates';
 import { fmtDur, fmtPace, fmtTime } from '../../engine/paces';
 import { resolveRoutine, ROUTINE, routineMin, ROUTINES } from '../../engine/routines';
 import { isRun, type Activity, type PlannedSession } from '../../engine/types';
@@ -23,18 +23,16 @@ export function LiveScreen({ r }: { r: Route }) {
   if (st === 'none') return <><Top title="Workout" up="/" /><main class="main"><Empty title="There is no workout to resume" text="It was already saved or discarded."><a class="btn" href="#/">Go to Today</a></Empty></main></>;
   if (st === 'post' && draftDone) return <Post onDone={aid => { draftDone = undefined; void clearLive(); go(aid ? `/activity-log/${encodeURIComponent(aid)}?new=1` : '/', true); }} />;
   if (st === 'run' && current) return <Running l={current} onFinish={() => finish(current!)} />;
-  if (id === 'resume') return null; return <Pre id={id} arg={r.path[2]} q={r.q} onStart={l => { setCurrent(l); l.start(); set('run'); }} />;
+  if (id === 'resume') return null; return <Pre id={id} arg={r.path[2]} onStart={l => { setCurrent(l); l.start(); set('run'); }} />;
 }
 const begin = (s: Parameters<typeof newLive>[0]) => new Live(newLive(s));
 
-function Pre({ id, arg, q, onStart }: { id: string; arg?: string; q: URLSearchParams; onStart: (l: Live) => void }) {
-  const app = useApp(); const p = app.profile!; const s: PlannedSession | undefined = app.plan?.sessions.find(x => x.id === id); const run = s ? isRun(s.type) || s.type === 'walk' : false; const [mode, setMode] = useState<Mode>(p.place === 'indoor' ? 'treadmill' : 'gps'); const [warm, setWarm] = useState(true); const [cool, setCool] = useState(true); const ck = app.checkins.find(c => c.date === today());
+function Pre({ id, arg, onStart }: { id: string; arg?: string; onStart: (l: Live) => void }) {
+  const app = useApp(); const p = app.profile!; const s: PlannedSession | undefined = app.plan?.sessions.find(x => x.id === id); const run = s ? isRun(s.type) || s.type === 'walk' : false; const [mode, setMode] = useState<Mode>(p.place === 'indoor' ? 'treadmill' : 'gps'); const [warm, setWarm] = useState(true); const [cool, setCool] = useState(true);
   if (id === 'routine') { const r = ROUTINE[arg ?? '']; if (!r) return <><Top title="Routine" up="/learn" /><main class="main"><Empty title="Routine not found" text="It may have been renamed."><a class="btn" href="#/learn/routines">All routines</a></Empty></main></>; const res = resolveRoutine(r.id, p); return <><Top title={r.name} up="/learn/routines" /><main class="main narrow"><section class="sheet stack"><p>{r.about}</p><p class="dim">{res.items.length} exercises, about {routineMin(res.items)} minutes.</p><Cues /><button class="btn go wide" onClick={() => onStart(begin({ title: r.name, type: 'mobility', mode: 'time', steps: routineSteps(res.items, 'main') }))}><Icon n="play" />Start</button></section></main></>; }
   if (!s) return <><Top title="Workout" up="/" /><main class="main"><Empty title="This session is no longer in the plan" text="The plan was rebuilt since this link was made."><a class="btn" href="#/plan">Open the plan</a></Empty></main></>;
-  const wu = s.warmup ? resolveRoutine(s.warmup, p) : undefined, cd = s.cooldown ? resolveRoutine(s.cooldown, p) : undefined; const m: Mode = run ? mode : 'time'; const bad = ck && ['skip', 'stop'].includes(ck.verdict);
+  const wu = s.warmup ? resolveRoutine(s.warmup, p) : undefined, cd = s.cooldown ? resolveRoutine(s.cooldown, p) : undefined; const m: Mode = run ? mode : 'time';
   return <><Top title={s.title} up={`/session/${encodeURIComponent(s.id)}`} /><main class="main narrow">
-    {!ck && !q.get('go') && <section class="sheet flush"><ul class="list"><li><Item href={`#/checkin?then=${encodeURIComponent(s.id)}`} icon="heart" title="Check in first" sub="Thirty seconds, and today’s session is adjusted if it should be" /></li></ul></section>}
-    {bad && <div class="plain"><Note kind="bad" icon="alert" title="Your check-in advised against training today">Rest is the better choice. {ck!.verdict === 'stop' ? 'See a doctor before you train again.' : ''}</Note></div>}
     {run && <section class="sheet"><Radios name="mode" legend="How will you do it?" value={mode} onChange={setMode} options={[['gps', 'Outdoors with GPS', 'Records distance, pace and route'], ['treadmill', 'Treadmill', 'You enter the distance at the end'], ['time', 'Time only', 'Intervals and timers without distance']]} />{mode === 'gps' && <div class="mt"><Note icon="phone" title="Keep the screen on and this page open">Browsers stop GPS when the phone locks or you switch apps. Roadbook keeps the screen awake where it can, and marks any gap. For a locked phone, record on your watch and import it later.</Note></div>}</section>}
     <section class="sheet"><h2>Include</h2>{wu && <Switch label="Guided warm-up" hint={`${wu.items.length} exercises, ${routineMin(wu.items)} minutes`} checked={warm} onChange={setWarm} />}{cd && <Switch label="Guided cool-down" hint={`${cd.items.length} exercises, ${routineMin(cd.items)} minutes`} checked={cool} onChange={setCool} />}<Cues /></section>
     <div class="plain"><button class="btn go wide" style={{ minHeight: 60, fontSize: 19 }} onClick={() => onStart(begin({ sessionId: s.id, title: s.title, type: s.type, mode: m, steps: buildSteps(s, p, pace(), { mode: m, warm: warm && !!wu, cool: cool && !!cd }) }))}><Icon n="play" />Start</button></div></main></>;

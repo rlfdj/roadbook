@@ -24,7 +24,7 @@ export function check(x: any): Checked {
   if (x.format < 2) data.stats = data.stats!.map(r => ({ source: 'manual', ...r }));
   data.kv = data.kv!.filter(r => !SKIP_KV.has(r.k));
   const c = (s: StoreName) => data[s]!.length; const plan = data.kv!.find(r => r.k === 'plan')?.v;
-  return { backup: { app: 'roadbook', format: FORMAT, exportedAt: x.exportedAt, data }, dropped, counts: [{ label: 'Workouts', n: c('activities') }, { label: 'Routes', n: c('routes') }, { label: 'Planned sessions', n: plan?.sessions?.length ?? 0 }, { label: 'Check-ins', n: c('checkins') }, { label: 'Daily activity records', n: c('stats') }, { label: 'Pain entries', n: c('pains') }, { label: 'Races', n: c('races') }, { label: 'Shoes and equipment', n: c('shoes') }].filter(r => r.n) };
+  return { backup: { app: 'roadbook', format: FORMAT, exportedAt: x.exportedAt, data }, dropped, counts: [{ label: 'Workouts', n: c('activities') }, { label: 'Routes', n: c('routes') }, { label: 'Planned sessions', n: plan?.sessions?.length ?? 0 }, { label: 'Check-ins', n: c('checkins') }, { label: 'Sleep and heart-rate days', n: c('stats') }, { label: 'Pain entries', n: c('pains') }, { label: 'Races', n: c('races') }, { label: 'Shoes and equipment', n: c('shoes') }].filter(r => r.n) };
 }
 /** replace: this device becomes a copy of the file. merge: adds records that are missing here and never overwrites. */
 export async function restore(b: Backup, mode: 'replace' | 'merge') {

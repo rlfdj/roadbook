@@ -57,7 +57,6 @@ Carried out on 23 December 2026 on the production build with 14 weeks of generat
 Also changed in the audit:
 
 - Two stacked rows of tabs on Progress: the period is now a select next to the chart it controls.
-- The check-in chart was broken into fragments on days without an answer: points are now joined and only answered days have a dot.
 - "The dark line" in a chart caption was white in the dark theme: reworded.
 - Overlapping date labels on time charts: fixed.
 - Backup and install reminders could appear together: now one at a time.

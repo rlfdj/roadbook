@@ -29,7 +29,7 @@ Workouts as CSV for Excel or Numbers, single routes as GPX, and the plan as a ca
 
 ## Delete
 
-The same screen deletes routes, check-ins or other groups separately, or everything. Backup files you saved are not affected.
+The same screen deletes routes, the pain log or other groups separately, or everything. Backup files you saved are not affected.
 
 ## Never commit personal files
 

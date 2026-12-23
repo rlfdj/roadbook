@@ -6,19 +6,19 @@ import { paceModel, type PaceModel } from '../engine/paces';
 import { generatePlan, applyBlocks, tally, type FitnessState } from '../engine/plan';
 import { fitnessNow, applyOp, type CoachInput, type CoachOp } from '../engine/coach';
 import { paceBasis } from '../engine/progress';
-import { isRun, type Activity, type Block, type CheckIn, type DayStat, type PainLog, type Plan, type PlannedSession, type Profile, type Race, type SessionType, type Shoe, type TrackPoint } from '../engine/types';
+import { isRun, type Activity, type Block, type DayStat, type PainLog, type Plan, type PlannedSession, type Profile, type Race, type SessionType, type Shoe, type TrackPoint } from '../engine/types';
 
 export interface Settings {
-  theme: 'system' | 'light' | 'dark'; units: 'km' | 'mi'; stepGoal: number; runTime: string; voice: boolean; beeps: boolean; vibrate: boolean; keepAwake: boolean; countdown: number; announceEvery: number; mapTiles: boolean;
+  theme: 'system' | 'light' | 'dark'; units: 'km' | 'mi'; runTime: string; voice: boolean; beeps: boolean; vibrate: boolean; keepAwake: boolean; countdown: number; announceEvery: number; mapTiles: boolean;
   loc?: { name: string; lat: number; lon: number }; weatherOn: boolean;
-  reminders: Record<'workout' | 'strength' | 'mobility' | 'checkin' | 'recovery' | 'milestone' | 'race' | 'weather', boolean>; notify: boolean;
+  reminders: Record<'workout' | 'strength' | 'mobility' | 'recovery' | 'milestone' | 'race' | 'weather', boolean>; notify: boolean;
   lastBackup?: string; backupEvery: number; dismissed: Record<string, string>; installHint?: boolean;
 }
-export const DEFAULTS: Settings = { theme: 'system', units: 'km', stepGoal: 8000, runTime: '05:30', voice: true, beeps: true, vibrate: true, keepAwake: true, countdown: 5, announceEvery: 1, mapTiles: false, weatherOn: false, reminders: { workout: true, strength: true, mobility: false, checkin: true, recovery: true, milestone: true, race: true, weather: true }, notify: false, backupEvery: 14, dismissed: {} };
+export const DEFAULTS: Settings = { theme: 'system', units: 'km', runTime: '05:30', voice: true, beeps: true, vibrate: true, keepAwake: true, countdown: 5, announceEvery: 1, mapTiles: false, weatherOn: false, reminders: { workout: true, strength: true, mobility: false, recovery: true, milestone: true, race: true, weather: true }, notify: false, backupEvery: 14, dismissed: {} };
 export interface ImportRecord { id: string; at: string; file: string; kind: string; added: { activities: number; days: number; routes: number }; skipped: number; ids: string[]; statIds: string[] }
-export interface State { ready: boolean; error?: string; profile?: Profile; settings: Settings; plan?: Plan; activities: Activity[]; checkins: CheckIn[]; pains: PainLog[]; stats: DayStat[]; races: Race[]; blocks: Block[]; shoes: Shoe[]; imports: ImportRecord[]; toast?: { text: string; undo?: () => void; bad?: boolean; n: number } }
+export interface State { ready: boolean; error?: string; profile?: Profile; settings: Settings; plan?: Plan; activities: Activity[]; pains: PainLog[]; stats: DayStat[]; races: Race[]; blocks: Block[]; shoes: Shoe[]; imports: ImportRecord[]; toast?: { text: string; undo?: () => void; bad?: boolean; n: number } }
 
-export const state: State = { ready: false, settings: DEFAULTS, activities: [], checkins: [], pains: [], stats: [], races: [], blocks: [], shoes: [], imports: [] };
+export const state: State = { ready: false, settings: DEFAULTS, activities: [], pains: [], stats: [], races: [], blocks: [], shoes: [], imports: [] };
 const subs = new Set<() => void>(); let version = 0; export const emit = () => { version++; subs.forEach(f => f()); };
 /** Subscribes after mount, then checks whether anything changed in between, so a fast load is never missed. */
 export function useApp(): State { const [, tick] = useReducer((x: number) => x + 1, 0); const seen = version; useEffect(() => { const f = () => tick(0); subs.add(f); if (version !== seen) f(); return () => { subs.delete(f); }; }, []); return state; }
@@ -29,21 +29,21 @@ const fail = (e: unknown) => { console.error(e); const q = (e as Error)?.name ==
 
 export async function load() {
   try {
-    const [kv, activities, checkins, pains, stats, races, blocks, shoes, imports] = await Promise.all([all<{ k: string; v: any }>('kv'), all<Activity>('activities'), all<CheckIn>('checkins'), all<PainLog>('pains'), all<DayStat>('stats'), all<Race>('races'), all<Block>('blocks'), all<Shoe>('shoes'), all<ImportRecord>('imports')]);
+    const [kv, activities, pains, stats, races, blocks, shoes, imports] = await Promise.all([all<{ k: string; v: any }>('kv'), all<Activity>('activities'), all<PainLog>('pains'), all<DayStat>('stats'), all<Race>('races'), all<Block>('blocks'), all<Shoe>('shoes'), all<ImportRecord>('imports')]);
     const m = new Map(kv.map(x => [x.k, x.v])); const s = m.get('settings') ?? {};
-    Object.assign(state, { profile: m.get('profile'), plan: m.get('plan'), settings: { ...DEFAULTS, ...s, reminders: { ...DEFAULTS.reminders, ...s.reminders } }, activities, checkins, pains, stats, races, blocks, shoes, imports, error: undefined });
+    const plan: Plan | undefined = m.get('plan'); plan?.sessions.forEach(x => { if (x.type === 'assessment') x.title = x.title.replace('km check-in', 'km test run'); }); // plans made before the rename
+    Object.assign(state, { profile: m.get('profile'), plan, settings: { ...DEFAULTS, ...s, reminders: { ...DEFAULTS.reminders, ...s.reminders } }, activities, pains, stats, races, blocks, shoes, imports, error: undefined });
   } catch (e) { state.error = (e as Error)?.message ?? 'Storage is not available.'; }
   state.ready = true; emit();
 }
-type Coll = 'activities' | 'checkins' | 'pains' | 'stats' | 'races' | 'blocks' | 'shoes' | 'imports';
-const keyOf = (c: Coll) => (c === 'checkins' ? 'date' : 'id');
+type Coll = 'activities' | 'pains' | 'stats' | 'races' | 'blocks' | 'shoes' | 'imports';
 /** Optimistic update; rolled back if the write fails. */
 export async function save(c: Coll, items: any[], extra: { s: StoreName; put?: unknown[]; del?: string[] }[] = []): Promise<boolean> {
-  const k = keyOf(c); const prev = state[c]; const m = new Map((prev as any[]).map(x => [x[k], x])); items.forEach(i => m.set(i[k], i)); (state as any)[c] = [...m.values()]; emit();
+  const k = 'id'; const prev = state[c]; const m = new Map((prev as any[]).map(x => [x[k], x])); items.forEach(i => m.set(i[k], i)); (state as any)[c] = [...m.values()]; emit();
   try { await write([{ s: c, put: items }, ...extra]); return true; } catch (e) { (state as any)[c] = prev; emit(); fail(e); return false; }
 }
 export async function remove(c: Coll, ids: string[], extra: { s: StoreName; put?: unknown[]; del?: string[] }[] = []) {
-  const k = keyOf(c); const prev = state[c]; const gone = new Set(ids); (state as any)[c] = (prev as any[]).filter(x => !gone.has(x[k])); emit();
+  const k = 'id'; const prev = state[c]; const gone = new Set(ids); (state as any)[c] = (prev as any[]).filter(x => !gone.has(x[k])); emit();
   try { await write([{ s: c, del: ids }, ...extra]); return true; } catch (e) { (state as any)[c] = prev; emit(); fail(e); return false; }
 }
 export async function setKv(k: 'profile' | 'settings' | 'plan', v: any) { const prev = (state as any)[k]; (state as any)[k] = v; emit(); try { await write([{ s: 'kv', put: [{ k, v }] }]); return true; } catch (e) { (state as any)[k] = prev; emit(); fail(e); return false; } }
@@ -55,7 +55,7 @@ export const route = async (id: string) => (await get<{ id: string; pts: TrackPo
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
 
 export const pace = (): PaceModel => paceModel(state.profile!, paceBasis(state.activities, today()));
-export const coachInput = (): CoachInput => ({ today: today(), profile: state.profile!, plan: state.plan!, activities: state.activities, checkins: state.checkins, pains: state.pains, stats: state.stats, races: state.races, blocks: state.blocks, pace: pace() });
+export const coachInput = (): CoachInput => ({ today: today(), profile: state.profile!, plan: state.plan!, activities: state.activities, pains: state.pains, races: state.races, blocks: state.blocks, pace: pace() });
 
 /** Builds the future part of the plan again. Everything before today, and anything already done, is kept as it was. */
 export function draftPlan(o: { profile?: Profile; races?: Race[]; blocks?: Block[]; resume?: number; hold?: number; fresh?: boolean; from?: string } = {}): Plan {

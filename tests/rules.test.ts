@@ -1,35 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, localDate, dow, weekStart, isDate, diffDays } from '../src/engine/dates';
 import { coach, applyOp, diffSessions, fitnessNow } from '../src/engine/coach';
-import { readiness, easeSession, type CheckInput } from '../src/engine/readiness';
+import { easeSession } from '../src/engine/ease';
 import { heatIndexC, assessConditions, bestWindow } from '../src/engine/heat';
 import { paceModel, predict, raceTime, vdot, parseTime, fmtTime, fmtPace, hrZones } from '../src/engine/paces';
 import { raceSplits, fuelPlan, timeline } from '../src/engine/race';
 import { bests, milestones } from '../src/engine/progress';
 import { generatePlan } from '../src/engine/plan';
 import { mkPlan, mkProfile } from './helpers';
-import type { Activity, CheckIn, Plan, Profile } from '../src/engine/types';
+import type { Activity, Plan, Profile } from '../src/engine/types';
 
-const FROM = '2026-12-28'; const ok: CheckInput = { date: FROM, sleep: 4, energy: 4, soreness: 2, stress: 2, fatigue: 2, motivation: 4, pain: 0, gait: false, illness: 'none', redFlags: [] };
+const FROM = '2026-12-28';
 let n = 0; const act = (date: string, o: Partial<Activity> = {}): Activity => ({ id: 'a' + n++, type: 'easy', start: date + 'T02:00:00.000Z', tz: 240, date, sec: 2400, km: 6, source: 'manual', rpe: 3, ...o });
 const doAll = (plan: Plan, to: string) => { const as: Activity[] = []; for (const s of plan.sessions) if (s.date < to && s.type !== 'rest' && !s.optional) { s.status = 'done'; as.push(act(s.date, { type: s.type, km: s.km || undefined, sec: s.min * 60, sessionId: s.id })); } return as; };
-const input = (p: Profile, plan: Plan, today: string, o = {}) => ({ today, profile: p, plan, activities: [] as Activity[], checkins: [] as CheckIn[], pains: [], stats: [], races: [], blocks: [], pace: paceModel(p), ...o });
+const input = (p: Profile, plan: Plan, today: string, o = {}) => ({ today, profile: p, plan, activities: [] as Activity[], pains: [], races: [], blocks: [], pace: paceModel(p), ...o });
 
 describe('dates', () => {
   it('uses the activity offset, not the device', () => { expect(localDate(new Date('2026-12-27T21:30:00Z'), 240)).toBe('2026-12-28'); expect(localDate(new Date('2026-12-27T21:30:00Z'), 0)).toBe('2026-12-27'); });
   it('week maths', () => { expect(dow('2026-12-28')).toBe(0); expect(weekStart('2027-01-03')).toBe('2026-12-28'); expect(addDays('2028-02-28', 1)).toBe('2028-02-29'); expect(isDate('2027-02-30')).toBe(false); expect(diffDays('2026-03-28', '2026-03-30')).toBe(2); });
 });
-describe('readiness', () => {
+describe('shortening a session', () => {
   const plan = mkPlan(mkProfile('established')); const fast = plan.sessions.find(s => s.type === 'fartlek' || s.type === 'threshold')!; const long = plan.sessions.find(s => s.type === 'long')!;
-  it('passes a good day', () => expect(readiness(ok, fast).verdict).toBe('go'));
-  it('red flags override everything', () => { const r = readiness({ ...ok, redFlags: ['Chest pain, pressure or tightness'] }, fast); expect(r.verdict).toBe('stop'); expect(r.doThis).toMatch(/998/); });
-  it('fever and limping stop running', () => { expect(readiness({ ...ok, illness: 'chest-fever' }, long).verdict).toBe('skip'); expect(readiness({ ...ok, gait: true, pain: 2 }, long).verdict).toBe('skip'); });
-  it('low scores postpone hard sessions and shorten easy ones', () => { const bad = { ...ok, sleep: 1, energy: 1, soreness: 5, fatigue: 5, stress: 5, motivation: 1 }; expect(readiness(bad, fast).verdict).toBe('postpone'); expect(readiness(bad, plan.sessions.find(s => s.type === 'easy')).verdict).toBe('modify'); });
-  it('eases a session without touching the original', () => { const e = easeSession(fast, 'modify'); expect(e.type).toBe('easy'); expect(fast.type).not.toBe('easy'); expect(easeSession(long, 'modify').km).toBeLessThan(long.km); });
+  it('eases a session without touching the original', () => { const e = easeSession(fast); expect(e.type).toBe('easy'); expect(fast.type).not.toBe('easy'); expect(easeSession(long).km).toBeLessThan(long.km); });
 });
 describe('coach', () => {
   it('says continue when training goes well', () => { const p = mkProfile('building'); const plan = mkPlan(p); const today = addDays(FROM, 35); const r = coach(input(p, plan, today, { activities: doAll(plan, today) })); expect(r.map(x => x.title)).toContain('Continue as planned'); });
-  it('red flags silence all other advice', () => { const p = mkProfile('building'); const plan = mkPlan(p); const r = coach(input(p, plan, addDays(FROM, 20), { checkins: [{ ...ok, date: addDays(FROM, 19), redFlags: ['Fainting, or feeling close to it'], score: 80, verdict: 'stop' }] })); expect(r).toHaveLength(1); expect(r[0].level).toBe('stop'); });
+  it('strong pain stops running and hides advice to train more', () => { const p = mkProfile('building'); const plan = mkPlan(p); const today = addDays(FROM, 20); const pains = [{ id: 'p', date: addDays(FROM, 19), area: 'knee' as const, score: 7, when: 'during' as const, gait: true }]; const r = coach(input(p, plan, today, { pains })); expect(r[0].level).toBe('stop'); expect(r[0].action?.op.kind).toBe('hold-running'); expect(r.some(x => ['regenerate', 'repeat-week', 'reassess'].includes(x.action?.op.kind ?? ''))).toBe(false); });
   it('restarts conservatively after a break and never adds missed distance', () => { const p = mkProfile('established'); const plan = mkPlan(p); const as = doAll(plan, addDays(FROM, 21)); const today = addDays(FROM, 38); const r = coach(input(p, plan, today, { activities: as })); const g = r.find(x => x.action?.op.kind === 'regenerate')!; expect(g).toBeTruthy(); const st = fitnessNow({ today, plan, activities: as, profile: p })!; const np = generatePlan({ profile: p, races: [], blocks: [], pace: paceModel(p), from: today, state: st, resume: (g.action!.op as any).resume }); expect(np.weeks[0].km).toBeLessThan(plan.weeks[2].km); });
   it('repeats a week after poor completion', () => { const p = mkProfile('building'); const plan = mkPlan(p); const today = addDays(FROM, 14); const as = doAll(plan, addDays(FROM, 11)).filter(a => a.date < addDays(FROM, 7) || a.type !== 'strength'); plan.sessions.filter(s => s.date >= addDays(FROM, 7) && (s.type === 'strength' || s.date === addDays(FROM, 7))).forEach(s => { s.status = 'planned'; }); expect(coach(input(p, plan, today, { activities: as })).some(x => x.action?.op.kind === 'repeat-week')).toBe(true); });
   it('trims a long run that would be a spike', () => { const p = mkProfile('established'); const plan = mkPlan(p); const today = addDays(FROM, 14); const as = [1, 3, 8, 10, 12].map(d => act(addDays(FROM, d), { km: 7 })); const r = coach(input(p, plan, today, { activities: as })); const t = r.find(x => x.action?.op.kind === 'trim-long')!; expect(t).toBeTruthy(); const after = applyOp(t.action!.op, plan); const d = diffSessions(plan.sessions, after); expect(d).toHaveLength(1); expect(d[0].after.km).toBeLessThanOrEqual(7.7); });

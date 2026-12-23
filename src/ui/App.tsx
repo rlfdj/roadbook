@@ -11,25 +11,25 @@ import { useRoute, type Route } from './router';
 import { Today } from './screens/Today';
 import { Setup } from './screens/Setup';
 import { Blocks, Plan, TrainingDays } from './screens/Plan';
-import { CheckInView, SessionView } from './screens/Session';
+import { SessionView } from './screens/Session';
 import { LiveScreen, Record } from './screens/Live';
 import { ActivityEdit, ActivityView } from './screens/Log';
-import { DailyActivity, Progress } from './screens/Progress';
+import { Progress } from './screens/Progress';
 import { Learn, Safety } from './screens/Learn';
 import { RaceScreen } from './screens/Race';
 import { Tools } from './screens/Tools';
 import { About, DataScreen, Gear, MoreMenu, SettingsScreen, WeatherScreen } from './screens/More';
 
 const TABS: [string, string, string][] = [['', 'Today', 'today'], ['plan', 'Plan', 'plan'], ['progress', 'Progress', 'progress'], ['learn', 'Learn', 'learn'], ['more', 'More', 'more']];
-const OWNER: Record<string, string> = { session: 'plan', 'activity-log': 'progress', 'activity-edit': 'progress', race: 'more', gear: 'more', tools: 'more', data: 'more', settings: 'more', about: 'more', safety: 'learn', activity: 'more', weather: '', checkin: '', record: '' };
+const OWNER: Record<string, string> = { session: 'plan', 'activity-log': 'progress', 'activity-edit': 'progress', race: 'more', gear: 'more', tools: 'more', data: 'more', settings: 'more', about: 'more', safety: 'learn', weather: '', record: '' };
 class Boundary extends Component<{ k: string; children: ComponentChildren }, { e?: Error; k?: string }> {
   static getDerivedStateFromError(e: Error) { return { e }; } componentDidUpdate(p: { k: string }) { if (p.k !== this.props.k && this.state.e) this.setState({ e: undefined }); }
   render() { if (!this.state.e) return this.props.children; return <main class="main" style={{ paddingTop: 'calc(var(--safeT) + 24px)' }}><section class="sheet"><Empty title="This screen stopped working" text="Your data is safe. Go back to Today, or reload. If it keeps happening, make a backup first."><div class="rowx wrap"><button class="btn" onClick={() => { location.hash = '/'; this.setState({ e: undefined }); }}>Go to Today</button><button class="btn sec" onClick={() => location.reload()}>Reload</button><button class="btn sec" onClick={async () => download(`roadbook-backup-${today()}.json`, JSON.stringify(await makeBackup()), 'application/json')}>Make a backup</button></div></Empty><p class="tiny dim" style={{ padding: '0 16px' }}>{String(this.state.e.message)}</p></section></main>; }
 }
 function Screen({ r }: { r: Route }) {
   switch (r.path[0] ?? '') {
-    case '': return <Today />; case 'plan': return r.path[1] === 'blocks' ? <Blocks /> : r.path[1] === 'days' ? <TrainingDays /> : <Plan key={r.q.get('d') ?? ''} r={r} />; case 'session': return <SessionView key={r.path[1]} id={r.path[1]} />; case 'checkin': return <CheckInView then={r.q.get('then') ?? undefined} />; case 'live': return <LiveScreen key={r.path.join('/')} r={r} />; case 'record': return <Record />;
-    case 'progress': return <Progress r={r} />; case 'activity': return <DailyActivity />; case 'activity-log': return r.path[1] === 'new' ? <ActivityEdit key={r.raw} r={r} /> : <ActivityView key={r.path[1]} r={r} />; case 'activity-edit': return <ActivityEdit key={r.path[1]} r={r} />; case 'learn': return <Learn key={r.raw} r={r} />; case 'safety': return <Safety key={r.raw} r={r} />; case 'race': return <RaceScreen key={r.raw} r={r} />; case 'tools': return <Tools key={r.raw} r={r} />; case 'gear': return <Gear />; case 'weather': return <WeatherScreen />; case 'data': return <DataScreen r={r} />; case 'settings': return <SettingsScreen r={r} />; case 'about': return <About />; case 'more': return <MoreMenu />; case 'reassess': return <Setup again />;
+    case '': return <Today />; case 'plan': return r.path[1] === 'blocks' ? <Blocks /> : r.path[1] === 'days' ? <TrainingDays /> : <Plan key={r.q.get('d') ?? ''} r={r} />; case 'session': return <SessionView key={r.path[1]} id={r.path[1]} />; case 'live': return <LiveScreen key={r.path.join('/')} r={r} />; case 'record': return <Record />;
+    case 'progress': return <Progress r={r} />; case 'activity-log': return r.path[1] === 'new' ? <ActivityEdit key={r.raw} r={r} /> : <ActivityView key={r.path[1]} r={r} />; case 'activity-edit': return <ActivityEdit key={r.path[1]} r={r} />; case 'learn': return <Learn key={r.raw} r={r} />; case 'safety': return <Safety key={r.raw} r={r} />; case 'race': return <RaceScreen key={r.raw} r={r} />; case 'tools': return <Tools key={r.raw} r={r} />; case 'gear': return <Gear />; case 'weather': return <WeatherScreen />; case 'data': return <DataScreen r={r} />; case 'settings': return <SettingsScreen r={r} />; case 'about': return <About />; case 'more': return <MoreMenu />; case 'reassess': return <Setup again />;
     default: return <main class="main"><Empty title="There is nothing at this address" text="Check the link, or start from Today."><a class="btn" href="#/">Go to Today</a></Empty></main>;
   }
 }

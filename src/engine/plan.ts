@@ -382,7 +382,7 @@ function easyRun(m: PaceModel, km: number, strides: number, type: 'easy' | 'reco
 }
 function assessmentRun(m: PaceModel, long: number): Spec {
   const km = long >= 7 ? 5 : 3;
-  return { type: 'assessment', title: `${km} km check-in`, objective: 'An even, hard but controlled effort to update your paces. Do it only if you feel fresh.', rpe: [7, 8], key: true,
+  return { type: 'assessment', title: `${km} km test run`, objective: 'An even, hard but controlled effort to update your paces. Do it only if you feel fresh.', rpe: [7, 8], key: true,
     segments: [{ kind: 'warm', label: 'Easy running', sec: 720, rpe: 3, pace: pc(m, m.easy) }, { kind: 'hard', label: `${km} km, evenly paced`, km, rpe: 8 }, { kind: 'cool', label: 'Easy running or walking', sec: 480, rpe: 2 }], alternatives: ['Run easy instead if you are tired, sore or it is hot. A slow result in heat tells you nothing useful.'] };
 }
 /** RULE quality-rotation: which faster session, by phase and goal. Volume grows with each repeat, inside a fixed range. */

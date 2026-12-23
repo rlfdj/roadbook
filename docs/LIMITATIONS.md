@@ -5,8 +5,8 @@
 | Limit | What Roadbook does instead |
 |---|---|
 | No GPS when the screen is off or another app is in front | Keeps the screen on where allowed, marks gaps honestly, never fills in a route. Recommends the watch for pocket runs |
-| No live Apple Watch or Apple Health link | File import, and a Shortcut for steps |
-| No all-day pedometer | Imported or typed steps. The step estimate works only while the app is open, and is labelled as an estimate |
+| No live Apple Watch or Apple Health link | File import |
+| No all-day pedometer | Steps are not tracked. The Health app on the phone does this |
 | No scheduled notifications without a server | Reminders while the app is open, and calendar export with alerts |
 | No sync between devices | Backup and restore |
 | Storage can be cleared by the browser | Install prompt, persistent-storage request, backup reminders |
@@ -17,7 +17,6 @@
 - The demonstration figure shows the shape and rhythm of a movement. It is not a filmed person, and it does not count your repetitions.
 - GPS elevation from phones is rough. It appears only when the device reports usable accuracy.
 - Calendar events use a fixed local time and do not update themselves. Import the file again after the plan changes.
-- Public-transport or pocket movement can fool the step estimate.
 - The heat advice uses temperature, humidity, sun and air quality at the chosen city. It does not know your street, your acclimatisation or your health.
 - English only.
 - One runner per device.
